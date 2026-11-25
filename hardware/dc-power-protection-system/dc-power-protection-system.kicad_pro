@@ -69,8 +69,63 @@
           "thermal_relief_spoke_width": 0.5
         }
       },
-      "diff_pair_dimensions": [],
-      "drc_exclusions": [],
+      "diff_pair_dimensions": [
+        {
+          "gap": 0.0,
+          "via_gap": 0.0,
+          "width": 0.0
+        }
+      ],
+      "drc_exclusions": [
+        [
+          "silk_overlap|141735000|121625000|030ef536-780e-4f2f-b1c6-c4020c957139|233f32cc-9540-4a01-a76e-31df4e80ba30",
+          ""
+        ],
+        [
+          "silk_overlap|141735000|123087500|030ef536-780e-4f2f-b1c6-c4020c957139|c34fc532-426c-473a-9474-64c8a3fd193e",
+          ""
+        ],
+        [
+          "silk_overlap|141815000|121625000|233f32cc-9540-4a01-a76e-31df4e80ba30|d2140e6a-ee13-4e36-af08-478a7e029fa8",
+          ""
+        ],
+        [
+          "silk_overlap|144175000|121625000|737a54ba-c8f5-4b6a-a523-4bbed787d374|9c684454-74a9-4ac3-af96-42f149d58fb2",
+          ""
+        ],
+        [
+          "silk_overlap|144175000|121625000|877f012b-0af4-4bf4-9e64-32050982ae6f|9c684454-74a9-4ac3-af96-42f149d58fb2",
+          ""
+        ],
+        [
+          "silk_overlap|144175000|123087500|737a54ba-c8f5-4b6a-a523-4bbed787d374|e49d04b5-b8f8-4def-ba65-5fc7287236b2",
+          ""
+        ],
+        [
+          "silk_overlap|146445000|121625000|0c1f6327-1611-4510-8884-0bd855dd190b|86ebcc56-2655-4e93-9c26-22644306697a",
+          ""
+        ],
+        [
+          "silk_overlap|146485000|123075000|86ebcc56-2655-4e93-9c26-22644306697a|c24a4888-7320-41e1-acde-e7794effe233",
+          ""
+        ],
+        [
+          "silk_overlap|146485000|123075000|9f47673b-187a-442b-9598-a1cd3b575d12|c24a4888-7320-41e1-acde-e7794effe233",
+          ""
+        ],
+        [
+          "silk_overlap|151185000|123087500|64b9715c-0322-4a4c-9e0b-64aba97ae6f9|81e62547-e8f2-4793-8f27-bafc8de3eebf",
+          ""
+        ],
+        [
+          "silk_overlap|151195000|121627500|05f0c6e5-845e-4a2d-945e-b73c9ccbf138|57a09204-aec4-4f91-a714-69cdf6eb7775",
+          ""
+        ],
+        [
+          "silk_overlap|151195000|123087500|05f0c6e5-845e-4a2d-945e-b73c9ccbf138|64b9715c-0322-4a4c-9e0b-64aba97ae6f9",
+          ""
+        ]
+      ],
       "meta": {
         "version": 2
       },
@@ -140,7 +195,7 @@
       },
       "rules": {
         "max_error": 0.005,
-        "min_clearance": 0.0,
+        "min_clearance": 0.2,
         "min_connection": 0.0,
         "min_copper_edge_clearance": 0.5,
         "min_groove_width": 0.0,
@@ -154,8 +209,8 @@
         "min_text_thickness": 0.08,
         "min_through_hole_diameter": 0.3,
         "min_track_width": 0.2,
-        "min_via_annular_width": 0.1,
-        "min_via_diameter": 0.5,
+        "min_via_annular_width": 0.15,
+        "min_via_diameter": 0.6,
         "solder_mask_to_copper_clearance": 0.0,
         "use_height_for_length_calcs": true
       },
@@ -203,7 +258,15 @@
           "td_width_to_size_filter_ratio": 0.9
         }
       ],
-      "track_widths": [],
+      "track_widths": [
+        0.0,
+        0.25,
+        0.5,
+        0.8,
+        1.0,
+        1.5,
+        2.0
+      ],
       "tuning_pattern_settings": {
         "diff_pair_defaults": {
           "corner_radius_percentage": 80,
@@ -230,7 +293,20 @@
           "spacing": 0.6
         }
       },
-      "via_dimensions": [],
+      "via_dimensions": [
+        {
+          "diameter": 0.0,
+          "drill": 0.0
+        },
+        {
+          "diameter": 0.6,
+          "drill": 0.3
+        },
+        {
+          "diameter": 0.8,
+          "drill": 0.4
+        }
+      ],
       "zones_allow_external_fillets": false
     },
     "ipc2581": {
@@ -240,7 +316,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": ""
+      "sch_revision": "1.0"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -506,11 +582,44 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 2147483647,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.2,
+        "track_width": 0.25,
         "tuning_profile": "",
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
+      },
+      {
+        "clearance": 0.3,
+        "name": "Power",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 2.0,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4
+      },
+      {
+        "clearance": 0.3,
+        "name": "SW_Node",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.8,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4
+      },
+      {
+        "clearance": 0.2,
+        "name": "Supply",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.5,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3
       }
     ],
     "meta": {
@@ -518,7 +627,64 @@
     },
     "net_colors": null,
     "netclass_assignments": null,
-    "netclass_patterns": []
+    "netclass_patterns": [
+      {
+        "netclass": "Power",
+        "pattern": "V_IN"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/Power Input Protection/V_IN_FUSED"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "V_IN_REV_PROTECTED"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "V_PROTECTED"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "V_POWER_SWITCH_IN"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "V_LOAD"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "GND"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "Net-(D5-K)"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "V_CTRL_BUCK_4V"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "V_CTRL_5V"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "V_BLUEPILL_5V"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "V_BLUEPILL_3V3"
+      },
+      {
+        "netclass": "SW_Node",
+        "pattern": "Net-(U3-SW)"
+      },
+      {
+        "netclass": "SW_Node",
+        "pattern": "Net-(D4-A)"
+      }
+    ]
   },
   "pcbnew": {
     "last_paths": {
@@ -691,13 +857,41 @@
         "uuid": "af63c2f2-a001-483c-ae62-c2115bbb3695"
       }
     ],
-    "used_designators": "#FLG1-7,R1-46,J1-3,F1,D1-13,#PWR1-48,Q1-9,U1-7,C1-14,L1-2,A1,TP1-3,SW1-4",
+    "used_designators": "J1-3,#FLG1-7,R1-46,F1,#PWR1-48,D1-13,Q1-9,U1-7,C1-14,L1-2,A1,TP1-3,SW1-4",
     "variants": []
   },
   "sheets": [
     [
       "af63c2f2-a001-483c-ae62-c2115bbb3695",
       "Root"
+    ],
+    [
+      "c6227f0f-180e-45a9-aa09-d66e7422441b",
+      "Power Input Protection"
+    ],
+    [
+      "dcc35041-d050-4911-966b-e544858ec058",
+      "Control Supply"
+    ],
+    [
+      "bf113ca8-9b69-49fa-8063-4f21ebc095ab",
+      "Measurement"
+    ],
+    [
+      "75cf5df4-808b-465e-9515-14b592a916b6",
+      "Hardware Protection Logic"
+    ],
+    [
+      "8ccd486c-46d5-4ec6-86dc-f7e3f6d9b992",
+      "Load Switch & Gate Driver"
+    ],
+    [
+      "7a543595-3342-45cf-9aef-07f73fe7c5ca",
+      "Power Supervisor"
+    ],
+    [
+      "0718a8d2-9fd4-4e2c-8c31-a05ef2af6b99",
+      "MCU, UI & Debug"
     ]
   ],
   "text_variables": {},

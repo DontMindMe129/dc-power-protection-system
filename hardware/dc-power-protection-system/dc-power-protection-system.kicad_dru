@@ -1,0 +1,13 @@
+(version 1)
+
+# OLED module plugs straight into J3 and sits ~8.5 mm above the board.
+# Only low SMD parts may go underneath it; through-hole parts (tall) are not allowed.
+(rule "OLED_UNDER: no through-hole parts"
+	(constraint disallow pad)
+	(condition "A.Pad_Type == 'Through-hole' && A.intersectsArea('OLED_UNDER')"))
+
+# Net-D5-K is the Q3/Q4 common source and sits in the Power class for its track width.
+# Its 0.3 mm Power clearance cannot be met between the TO-92 pads of Q6 itself, so allow 0.2 mm there.
+(rule "Q6 TO-92 pad spacing"
+	(constraint clearance (min 0.2mm))
+	(condition "A.memberOfFootprint('Q6') && B.memberOfFootprint('Q6')"))
