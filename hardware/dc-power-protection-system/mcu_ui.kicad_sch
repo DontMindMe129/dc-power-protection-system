@@ -6327,7 +6327,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at -502.92 -147.32 0)
 			(hide yes)
 			(show_name no)

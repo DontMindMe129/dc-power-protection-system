@@ -3113,7 +3113,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at -302.26 -162.56 0)
 			(hide yes)
 			(show_name no)

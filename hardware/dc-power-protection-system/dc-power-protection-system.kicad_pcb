@@ -2844,7 +2844,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -14764,7 +14764,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -32858,7 +32858,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -33666,7 +33666,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")

@@ -2528,7 +2528,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at -360.68 -93.98 0)
 			(hide yes)
 			(show_name no)
@@ -2945,7 +2945,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "5%"
+		(property "Tolerance" "1%"
 			(at -259.08 -119.38 0)
 			(hide yes)
 			(show_name no)
