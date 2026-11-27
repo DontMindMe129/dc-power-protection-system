@@ -2091,7 +2091,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-10uf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-10uf-50v"
 			(at -431.8 124.46 0)
 			(hide yes)
 			(show_name no)
@@ -2348,7 +2348,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/ss14"
+		(property "Purchase_URL" "https://www.thegioiic.com/ss14-sma-diode-schottky-1a-1n5819"
 			(at 111.76 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -2790,7 +2790,7 @@
 				)
 			)
 		)
-		(property "Voltage" "16V"
+		(property "Voltage" "25V"
 			(at -137.16 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -2812,7 +2812,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-22uf-16v-1206-goi-10-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-1206-22uf-25v"
 			(at -137.16 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -3004,7 +3004,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-22k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-22-kohm-0805-1-"
 			(at -127 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -3298,7 +3298,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-100k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-100-kohm-0805-1-"
 			(at -137.16 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -3411,7 +3411,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-100nf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-100nf-0-1uf-50v"
 			(at -137.16 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -3504,7 +3504,7 @@
 				)
 			)
 		)
-		(property "Voltage" "16V"
+		(property "Voltage" "25V"
 			(at -127 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -3526,7 +3526,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-22uf-16v-1206-goi-10-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-1206-22uf-25v"
 			(at -127 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -3619,7 +3619,7 @@
 				)
 			)
 		)
-		(property "Voltage" "16V"
+		(property "Voltage" "25V"
 			(at -127 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -3641,7 +3641,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-22uf-16v-1206-goi-10-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-1206-22uf-25v"
 			(at -127 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -3834,7 +3834,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-10uf-50v-1206-goi-10-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-1206-10uf-50v"
 			(at -137.16 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -4130,7 +4130,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/mt3608"
+		(property "Purchase_URL" "https://www.thegioiic.com/mt3608-ic-dieu-chinh-tang-ap-2a-sot-23-6"
 			(at -127 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -4346,7 +4346,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/ss14"
+		(property "Purchase_URL" "https://www.thegioiic.com/ss14-sma-diode-schottky-1a-1n5819"
 			(at -127 66.04 0)
 			(hide yes)
 			(show_name no)
@@ -4539,7 +4539,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-100nf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-100nf-0-1uf-50v"
 			(at -137.16 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -4653,7 +4653,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-18k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-18-kohm-0805-1"
 			(at -137.16 55.88 0)
 			(hide yes)
 			(show_name no)

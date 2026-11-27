@@ -3645,7 +3645,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-10m-1-4w-1-goi-10-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-10-mohm-1-4w-1-5-vong-mau"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -3759,7 +3759,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-22k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-22-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -3873,7 +3873,7 @@
 				)
 			)
 		)
-		(property "Tolerance" "1%"
+		(property "Tolerance" "5%"
 			(at 57.15 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -3884,7 +3884,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-1k-1w-1"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-1-kohm-1w-5-4-vong-mau"
 			(at 57.15 57.15 0)
 			(hide yes)
 			(show_name no)
@@ -3974,7 +3974,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HC00D"
+		(property "MPN" "74HC00D,653"
 			(at 104.14 -195.58 0)
 			(hide yes)
 			(show_name no)
@@ -3985,7 +3985,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/74hc00d"
+		(property "Purchase_URL" "https://www.thegioiic.com/74hc00d-653-ic-quad-2-input-nand-logic-gate-14-soic"
 			(at 104.14 -195.58 0)
 			(hide yes)
 			(show_name no)
@@ -4209,7 +4209,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-10k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-10-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -4312,7 +4312,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-120k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-120-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -4606,7 +4606,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/lm393dr"
+		(property "Purchase_URL" "https://www.thegioiic.com/lm393dr-ic-dual-comparator-open-collector-8-soic"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -4727,7 +4727,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-470pf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-470pf-50v"
 			(at 200.66 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -5113,7 +5113,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HC00D"
+		(property "MPN" "74HC00D,653"
 			(at -58.42 -170.18 0)
 			(hide yes)
 			(show_name no)
@@ -5124,7 +5124,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/74hc00d"
+		(property "Purchase_URL" "https://www.thegioiic.com/74hc00d-653-ic-quad-2-input-nand-logic-gate-14-soic"
 			(at -58.42 -170.18 0)
 			(hide yes)
 			(show_name no)
@@ -5250,7 +5250,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HC00D"
+		(property "MPN" "74HC00D,653"
 			(at 25.4 -182.88 0)
 			(hide yes)
 			(show_name no)
@@ -5261,7 +5261,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/74hc00d"
+		(property "Purchase_URL" "https://www.thegioiic.com/74hc00d-653-ic-quad-2-input-nand-logic-gate-14-soic"
 			(at 25.4 -182.88 0)
 			(hide yes)
 			(show_name no)
@@ -5389,7 +5389,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-10k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-10-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -5516,7 +5516,7 @@
 				)
 			)
 		)
-		(property "MPN" "TL431ACDR"
+		(property "MPN" "TL431ACDT"
 			(at 57.15 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -5527,7 +5527,7 @@
 				)
 			)
 		)
-		(property "Supplier" "IC Day Roi"
+		(property "Supplier" "Thegioiic"
 			(at 57.15 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -5538,7 +5538,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tl431acdr"
+		(property "Purchase_URL" "https://www.thegioiic.com/tl431acdt-ic-tham-chieu-dien-ap-2-5-36v-8-soic"
 			(at 57.15 72.39 0)
 			(hide yes)
 			(show_name no)
@@ -5651,7 +5651,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/lm393dr"
+		(property "Purchase_URL" "https://www.thegioiic.com/lm393dr-ic-dual-comparator-open-collector-8-soic"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -5761,7 +5761,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-10k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-10-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -5960,7 +5960,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-680-ohm-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-680-ohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -6307,7 +6307,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-47k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-47-kohm-0805-1-"
 			(at -152.4 -157.48 0)
 			(hide yes)
 			(show_name no)
@@ -6410,7 +6410,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-100nf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-100nf-0-1uf-50v"
 			(at 238.76 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -6522,7 +6522,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/lm393dr"
+		(property "Purchase_URL" "https://www.thegioiic.com/lm393dr-ic-dual-comparator-open-collector-8-soic"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -6643,7 +6643,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-15k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-15-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -6768,7 +6768,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-100nf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-100nf-0-1uf-50v"
 			(at -157.48 -63.5 0)
 			(hide yes)
 			(show_name no)
@@ -6882,7 +6882,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-100nf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-100nf-0-1uf-50v"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -6975,7 +6975,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HC00D"
+		(property "MPN" "74HC00D,653"
 			(at -157.48 -63.5 0)
 			(hide yes)
 			(show_name no)
@@ -6986,7 +6986,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/74hc00d"
+		(property "Purchase_URL" "https://www.thegioiic.com/74hc00d-653-ic-quad-2-input-nand-logic-gate-14-soic"
 			(at -157.48 -63.5 0)
 			(hide yes)
 			(show_name no)
@@ -7273,7 +7273,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-10nf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-10nf-50v"
 			(at 271.78 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -7461,7 +7461,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/tu-dien-10nf-50v-0805"
+		(property "Purchase_URL" "https://www.thegioiic.com/tu-gom-0805-10nf-50v"
 			(at 302.26 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -7575,7 +7575,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-22k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-22-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -7689,7 +7689,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/dien-tro-12k-0805-1-goi-50-con"
+		(property "Purchase_URL" "https://www.thegioiic.com/dien-tro-12-kohm-0805-1-"
 			(at 12.7 -210.82 0)
 			(hide yes)
 			(show_name no)
@@ -7790,7 +7790,7 @@
 				)
 			)
 		)
-		(property "MPN" "74HC00D"
+		(property "MPN" "74HC00D,653"
 			(at -152.4 -157.48 0)
 			(hide yes)
 			(show_name no)
@@ -7801,7 +7801,7 @@
 				)
 			)
 		)
-		(property "Purchase_URL" "https://icdayroi.com/74hc00d"
+		(property "Purchase_URL" "https://www.thegioiic.com/74hc00d-653-ic-quad-2-input-nand-logic-gate-14-soic"
 			(at -152.4 -157.48 0)
 			(hide yes)
 			(show_name no)
