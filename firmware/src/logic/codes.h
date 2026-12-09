@@ -57,7 +57,12 @@ typedef enum {
     RES_OFF_OK,
     RES_RECOVER_OK,            /* back to READY, output still OFF                    */
     RES_RECOVER_REJECTED_STATE,
-    RES_RECOVER_FAIL_COND,     /* recovery checks not met                            */
+    /* Recovery checks not met (FR-11 "thong bao ly do"), first failing check: */
+    RES_RECOVER_FAIL_POWER,    /* POWER_GOOD_MCU LOW or a power event             */
+    RES_RECOVER_FAIL_DATA,     /* no valid measurement                            */
+    RES_RECOVER_FAIL_CONFIG,   /* active configuration invalid                    */
+    RES_RECOVER_FAIL_VIN,      /* V_in outside the range allowed by the config    */
+    RES_RECOVER_FAIL_ACTIVE,   /* a trip condition / HW_OCP event still present   */
     RES_RECOVER_FAIL_CLEAR,    /* HW_OCP latch still set after the clear pulse       */
     RES_RECOVER_FAIL_CLOCK,    /* clock fault cannot be recovered without a reset    */
 } sm_result_t;

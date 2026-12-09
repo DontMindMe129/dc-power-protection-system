@@ -55,7 +55,11 @@ const char *result_text(sm_result_t r)
     case RES_OFF_OK:                 return "OUTPUT OFF";
     case RES_RECOVER_OK:             return "RECOVERED, OUT OFF";
     case RES_RECOVER_REJECTED_STATE: return "NOTHING TO RECOVER";
-    case RES_RECOVER_FAIL_COND:      return "RECOVER FAIL: COND";
+    case RES_RECOVER_FAIL_POWER:     return "RECOVER FAIL: POWER";
+    case RES_RECOVER_FAIL_DATA:      return "RECOVER FAIL: NO DATA";
+    case RES_RECOVER_FAIL_CONFIG:    return "RECOVER FAIL: CONFIG";
+    case RES_RECOVER_FAIL_VIN:       return "RECOVER FAIL: VIN";
+    case RES_RECOVER_FAIL_ACTIVE:    return "RECOVER FAIL: ACTIVE";
     case RES_RECOVER_FAIL_CLEAR:     return "RECOVER FAIL: OCP";
     case RES_RECOVER_FAIL_CLOCK:     return "CLK FAIL: RESET MCU";
     }

@@ -45,9 +45,46 @@ static void low_vin_times_out(void)
     CHECK(sm.faults == (FAULT_INIT_TIMEOUT | FAULT_VIN_UV_LEVEL));
 }
 
+/* FR-11: a refused recovery names the first failing check, stays FAULT/OFF. */
+static void recover_reports_reason(void)
+{
+    sm_t sm;
+    sm_init(&sm);
+    sm_in_t in = healthy();
+    sm_step(&sm, &in);                 /* -> READY */
+    in.trip = FAULT_I_LEVEL;
+    sm_step(&sm, &in);                 /* -> FAULT */
+    CHECK(sm.state == ST_FAULT);
+
+    struct { sm_in_t in; sm_result_t want; } cases[5];
+    for (int i = 0; i < 5; i++) {
+        cases[i].in = healthy();
+        cases[i].in.cmd_recover = true;
+    }
+    cases[0].in.power_good = false;            cases[0].want = RES_RECOVER_FAIL_POWER;
+    cases[1].in.data_valid = false;            cases[1].want = RES_RECOVER_FAIL_DATA;
+    cases[2].in.config_valid = false;          cases[2].want = RES_RECOVER_FAIL_CONFIG;
+    cases[3].in.vin_allows_on = false;         cases[3].want = RES_RECOVER_FAIL_VIN;
+    cases[4].in.trip = FAULT_I_LEVEL;          cases[4].want = RES_RECOVER_FAIL_ACTIVE;
+
+    for (int i = 0; i < 5; i++) {
+        const sm_out_t out = sm_step(&sm, &cases[i].in);
+        CHECK(sm.last_result == cases[i].want);
+        CHECK(sm.state == ST_FAULT);
+        CHECK(!out.enable);
+    }
+
+    in = healthy();
+    in.cmd_recover = true;
+    sm_step(&sm, &in);
+    CHECK(sm.state == ST_READY);
+    CHECK(sm.last_result == RES_RECOVER_OK);
+}
+
 int main(void)
 {
     slow_ramp_reaches_ready();
     low_vin_times_out();
+    recover_reports_reason();
     return failures;
 }

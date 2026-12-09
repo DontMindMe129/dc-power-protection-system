@@ -114,6 +114,25 @@ static void step_init(sm_t *sm, const sm_in_t *in, sm_out_t *out)
     }
 }
 
+/*
+ * Recovery Checks (SW Spec 6.3): the first check that fails, as the reason
+ * shown to the user (FR-11). Power first: without it data and V_in are moot.
+ */
+static sm_result_t recover_blocked(const sm_in_t *in)
+{
+    if (!in->power_good || in->power_event)
+        return RES_RECOVER_FAIL_POWER;
+    if (!in->data_valid)
+        return RES_RECOVER_FAIL_DATA;
+    if (!in->config_valid)
+        return RES_RECOVER_FAIL_CONFIG;
+    if (!in->vin_allows_on)
+        return RES_RECOVER_FAIL_VIN;
+    if (in->trip != 0u || in->ocp_event)
+        return RES_RECOVER_FAIL_ACTIVE;
+    return RES_NONE;
+}
+
 static void step_fault(sm_t *sm, const sm_in_t *in, sm_out_t *out)
 {
     /* new causes keep being recorded while in FAULT */
@@ -135,11 +154,9 @@ static void step_fault(sm_t *sm, const sm_in_t *in, sm_out_t *out)
         set_result(sm, RES_RECOVER_FAIL_CLOCK);
         return;
     }
-    const bool cond_ok = in->data_valid && in->config_valid && in->power_good &&
-                         in->vin_allows_on && in->trip == 0u &&
-                         !in->ocp_event && !in->power_event;
-    if (!cond_ok) {
-        set_result(sm, RES_RECOVER_FAIL_COND);
+    const sm_result_t blocked = recover_blocked(in);
+    if (blocked != RES_NONE) {
+        set_result(sm, blocked);
         return;
     }
     if ((sm->faults & FAULT_HW_OCP) || in->ocp_latched || in->ocp_record) {
@@ -162,7 +179,9 @@ static void step_recovering(sm_t *sm, const sm_in_t *in, sm_out_t *out)
     f |= in->clock_event ? FAULT_CLOCK : 0u;
     if (f != 0u) {
         enter_fault(sm, f);
-        set_result(sm, RES_RECOVER_FAIL_COND);
+        set_result(sm, (f & FAULT_POWER) ? RES_RECOVER_FAIL_POWER
+                     : (f & FAULT_CLOCK) ? RES_RECOVER_FAIL_CLOCK
+                                         : RES_RECOVER_FAIL_ACTIVE);
         return;
     }
     if (in->cmd_on) {
