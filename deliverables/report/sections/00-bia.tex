@@ -1,13 +1,14 @@
 % Trang bìa theo mẫu của trường: khung đôi, logo BK, ngày tháng nằm ngoài khung.
-% Khung được đặt đối xứng quanh vùng chữ (lề trái 3 cm, lề phải 2 cm).
+% Riêng trang bìa dùng lề trái = lề phải để khung và chữ cùng nằm giữa trang.
+\newgeometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
 \hypersetup{pageanchor=false}
 \begin{titlepage}
 \begin{tikzpicture}[remember picture,overlay]
-  \coordinate (TL) at ($(current page.north west)+(2.3cm,-1.8cm)$);
-  \coordinate (BR) at ($(current page.south east)+(-1.3cm,3.0cm)$);
+  \coordinate (TL) at ($(current page.north west)+(1.8cm,-1.8cm)$);
+  \coordinate (BR) at ($(current page.south east)+(-1.8cm,3.0cm)$);
   \draw[line width=2.2pt] (TL) rectangle (BR);
   \draw[line width=0.6pt] ($(TL)+(0.18cm,-0.18cm)$) rectangle ($(BR)+(-0.18cm,0.18cm)$);
-  \node[font=\normalsize] at ($(current page.south west)+(11cm,2.2cm)$) {TP. HỒ CHÍ MINH, 12/2026};
+  \node[font=\normalsize] at ($(current page.south)+(0,2.2cm)$) {TP. HỒ CHÍ MINH, 12/2026};
 \end{tikzpicture}
 
 \begin{center}
@@ -15,7 +16,7 @@
 \vspace*{-0.6cm}
 {\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\
 TRƯỜNG ĐẠI HỌC BÁCH KHOA\\
-\canbosung{TÊN KHOA}}\\[2pt]
+KHOA ĐIỆN -- ĐIỆN TỬ}\\[2pt]
 \rule[0.6ex]{3cm}{0.5pt}\;\raisebox{0.2ex}{\small*}\;\rule[0.6ex]{3cm}{0.5pt}
 
 \vspace{2.2cm}
@@ -46,3 +47,4 @@ SVTH: & NGUYỄN TUẤN MINH (2412108)\\
 \vspace*{1.2cm}
 \end{titlepage}
 \hypersetup{pageanchor=true}
+\restoregeometry

@@ -2,7 +2,7 @@
 
 ## Yêu cầu
 - Báo cáo bài tập lớn, tiếng Việt, LaTeX (XeLaTeX qua latexmk, file phụ và PDF trong `build/`).
-- Mẫu: chỉ có trang bìa (ảnh mẫu bìa luận văn BK: khung đôi, logo BK, tên trường/khoa, ngày tháng ngoài khung). Phần nội dung bên trong do Claude tự chọn cách trình bày.
+- Mẫu: chỉ có trang bìa (ảnh mẫu bìa luận văn BK: khung đôi, logo BK, tên trường/khoa, ngày tháng ngoài khung). Khoa: Khoa Điện – Điện tử. Phần nội dung bên trong do Claude tự chọn cách trình bày.
 - Số thập phân: dấu phẩy, theo bộ tài liệu `docs/`.
 
 ## Nội dung
