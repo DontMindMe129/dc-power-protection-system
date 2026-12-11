@@ -1,0 +1,2 @@
+R3=100k: V_PROTECTED peak 21.5 V, D1 conducting 607 us, D1 energy ~144.3 mJ, V_PROTECTED <1 V after 935 us
+R3= 10k: V_PROTECTED peak 21.5 V, D1 conducting 78 us, D1 energy ~17.9 mJ, V_PROTECTED <1 V after 378 us

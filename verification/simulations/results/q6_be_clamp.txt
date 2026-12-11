@@ -1,0 +1,20 @@
+== current
+   turn-on Vin= 5 V C=100 uF: Ipk= 0.97 A, max(Ve-Vb) of Q6 =  4.78 V
+   turn-on Vin= 5 V C=220 uF: Ipk= 1.06 A, max(Ve-Vb) of Q6 =  4.78 V
+   turn-off Vin= 5 V:   1.5 us to <10% I, Vgs 100 us after = -0.56 V, I_end=0.00 mA
+   turn-on Vin=12 V C=100 uF: Ipk=13.74 A, max(Ve-Vb) of Q6 =  7.82 V
+   turn-on Vin=12 V C=220 uF: Ipk=13.79 A, max(Ve-Vb) of Q6 =  7.82 V
+   turn-off Vin=12 V:   3.9 us to <10% I, Vgs 100 us after = -0.57 V, I_end=0.00 mA
+   turn-on Vin=15 V C=100 uF: Ipk=38.68 A, max(Ve-Vb) of Q6 =  8.23 V
+   turn-on Vin=15 V C=220 uF: Ipk=38.87 A, max(Ve-Vb) of Q6 =  8.23 V
+   turn-off Vin=15 V:   6.3 us to <10% I, Vgs 100 us after = -0.58 V, I_end=0.00 mA
+== fix
+   turn-on Vin= 5 V C=100 uF: Ipk= 1.01 A, max(Ve-Vb) of Q6 =  0.67 V
+   turn-on Vin= 5 V C=220 uF: Ipk= 1.14 A, max(Ve-Vb) of Q6 =  0.67 V
+   turn-off Vin= 5 V:   1.5 us to <10% I, Vgs 100 us after = -0.63 V, I_end=0.00 mA
+   turn-on Vin=12 V C=100 uF: Ipk= 1.35 A, max(Ve-Vb) of Q6 =  0.70 V
+   turn-on Vin=12 V C=220 uF: Ipk= 1.80 A, max(Ve-Vb) of Q6 =  0.70 V
+   turn-off Vin=12 V:   3.6 us to <10% I, Vgs 100 us after = -0.65 V, I_end=0.00 mA
+   turn-on Vin=15 V C=100 uF: Ipk= 1.48 A, max(Ve-Vb) of Q6 =  0.71 V
+   turn-on Vin=15 V C=220 uF: Ipk= 2.07 A, max(Ve-Vb) of Q6 =  0.71 V
+   turn-off Vin=15 V:   5.4 us to <10% I, Vgs 100 us after = -0.65 V, I_end=0.00 mA

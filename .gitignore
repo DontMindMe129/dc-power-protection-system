@@ -45,3 +45,6 @@ fp-info-cache
 /plans/
 
 # Lưu bằng chứng kiểm chứng đã chọn lọc trong verification/results/
+
+# Bộ nhớ đệm Python
+__pycache__/
