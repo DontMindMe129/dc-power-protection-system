@@ -1,19 +1,108 @@
-% Nguồn nội dung: docs/concept.md (mục 1, 2, 8), docs/development-process.md
+% Nguồn nội dung: docs/concept.md (mục 1, 2, 7, 8), docs/product-requirements.md (mục 2, 6),
+% docs/development-process.md
 \chapter{Giới thiệu}
 \label{chap:gioi-thieu}
 
 \section{Bối cảnh và vấn đề}
-\chuaviet
+\label{sec:boi-canh}
+
+Trên bàn thí nghiệm, tải DC như mạch điện tử, quạt hay động cơ nhỏ thường được nối thẳng vào adapter hoặc nguồn DC. Khi đó, người dùng không thấy được tải đang lấy bao nhiêu dòng, điện áp tới tải còn bao nhiêu, và cũng không có cơ chế nào ngắt điện khi xảy ra sự cố như cắm ngược cực, nguồn quá áp hay tải bị quá dòng, ngắn mạch. Một số nguồn có bảo vệ riêng, nhưng mức tác động và tốc độ ngắt phụ thuộc từng loại nguồn, nên không thể giả định nguồn luôn tự bảo vệ được tải và chính nó.
+
+Đề tài xây dựng một thiết bị đặt nối tiếp giữa nguồn DC và tải để giải quyết hai việc: đo và hiển thị trạng thái điện của đường cấp điện, và ngắt tải khi trạng thái đó không còn an toàn. Khó khăn của bài toán nằm ở chỗ thiết bị phải phân biệt được bất thường thoáng qua với sự cố thật. Một quạt hay tải có tụ đầu vào sẽ kéo dòng cao trong lúc khởi động; nếu ngắt ngay theo một ngưỡng cố định thì tải không bao giờ chạy được, còn nếu nới ngưỡng thì mất khả năng bảo vệ. Vì vậy thiết bị đánh giá cả mức và thời gian tồn tại của bất thường theo cấu hình người dùng chọn, đồng thời giữ một đường bảo vệ quá dòng bằng phần cứng cho những sự cố không thể chờ phần mềm xử lý.
 
 \section{Mục tiêu và phạm vi}
-\chuaviet
+\label{sec:muc-tieu}
+
+Sản phẩm là \emph{hệ thống giám sát và bảo vệ đường nguồn DC} (DC Power Path Monitoring and Protection System). Hình~\ref{fig:ngu-canh} cho thấy ranh giới của hệ thống: nguồn DC và tải đều nằm ngoài phạm vi thiết kế; thiết bị nhận năng lượng từ nguồn và truyền tới tải qua một công tắc công suất, còn người dùng làm việc với thiết bị qua nút nhấn và màn hình.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      khoi/.style={draw, minimum width=3.2cm, minimum height=1.3cm, align=center},
+      congsuat/.style={-{Stealth[length=3mm]}, line width=1.6pt},
+      thongtin/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, thin},
+    ]
+    \node[khoi] (nguon) at (0,0) {Nguồn DC\\ngoài\\(5--15 V)};
+    \node[khoi, line width=1pt, minimum width=3.8cm] (ht) at (5.6,0) {Hệ thống giám sát\\và bảo vệ};
+    \node[khoi] (tai) at (11.2,0) {Tải DC\\ngoài\\(đến 1 A liên tục)};
+    \node[khoi] (nd) at (5.6,3.2) {Người dùng};
+    \draw[congsuat] (nguon) -- node[above, pos=0.4, font=\footnotesize] {công suất} (ht);
+    \draw[congsuat] (ht) -- node[above, pos=0.6, font=\footnotesize] {công suất} (tai);
+    \draw[thongtin] (nd) -- node[right, align=left, font=\footnotesize] {lệnh, cấu hình (nút nhấn)\\giá trị đo, trạng thái (màn hình)} (ht);
+    \node[draw, dashed, inner xsep=10pt, inner ysep=12pt, fit=(ht),
+          label={[font=\footnotesize]below:Phạm vi thiết kế}] {};
+  \end{tikzpicture}
+  \caption{Ngữ cảnh và ranh giới của hệ thống}
+  \label{fig:ngu-canh}
+\end{figure}
+
+Thiết bị có bốn nhiệm vụ: truyền năng lượng từ nguồn tới tải; đo điện áp đầu vào \Vin, điện áp tại tải \Vload{} và dòng tải \Iload; hiển thị giá trị đo, trạng thái và nguyên nhân ngắt; ngắt tải khi phát hiện điều kiện không an toàn. Thiết bị chỉ đóng hoặc ngắt đường cấp điện, không ổn áp hay giới hạn dòng cho tải, nên khi công tắc đóng thì $\Vload \approx \Vin - \Vdrop$, với \Vdrop{} là sụt áp trên chính thiết bị. Tải phải tương thích với nguồn đang dùng; cấu hình người dùng chọn chỉ xác định miền bình thường, miền cảnh báo và điều kiện ngắt.
+
+Các chỉ tiêu chính được đặt ra như sau (chi tiết ở Chương~\ref{chap:yeu-cau}):
+\begin{itemize}
+  \item miền điện áp nguồn vào 5--15 V (\req{PR-PERF-01});
+  \item dòng tải liên tục đến 1 A, dòng ngắn hạn trên 1 A đến 2 A trong tối đa 1 s (\req{PR-PERF-02}, \req{PR-PERF-03});
+  \item bảo vệ quá dòng bằng phần cứng tác động ở mức trên 2 A và không quá 2,5 A, ngắt trong không quá \qty{100}{\micro\second}, độc lập với firmware (\req{PR-PERF-09}, \req{PR-PERF-10});
+  \item ngắt bảo vệ bằng phần mềm trong không quá 10 ms kể từ khi đạt điều kiện ngắt (\req{PR-PERF-11});
+  \item sụt áp trên thiết bị không quá 0,2 V tại 1 A (\req{PR-PERF-12});
+  \item sản phẩm cuối là PCB lắp ráp và kiểm thử được, chi phí linh kiện cho một bo mạch không quá 600.000 đồng (\req{PR-COST-01}).
+\end{itemize}
+
+Để kiểm thử, nhóm chọn ba loại tải đại diện tương ứng với ba profile cấu hình: tải thuần trở (\texttt{RESISTIVE}), tải điện tử có tụ đầu vào (\texttt{ELECTRONIC}) và quạt DC nhỏ (\texttt{FAN}). Các profile chỉ là bộ tham số mặc định theo loại tải và dùng chung một quy tắc đánh giá; thiết bị không tự nhận dạng loại tải.
+
+Những nội dung sau nằm ngoài phạm vi phiên bản đầu: làm việc trực tiếp với điện lưới AC; tích hợp USB Power Delivery; tự nhận dạng nguồn hoặc tải; sạc pin; nguồn điều khiển dự phòng; kết nối không dây hoặc ứng dụng điện thoại; hỗ trợ tải cảm mạnh hoặc tải trả năng lượng lớn về nguồn.
 
 \section{Quy trình thực hiện}
-\chuaviet
+\label{sec:quy-trinh}
+
+Nhóm làm theo quy trình thiết kế hệ thống nhúng của môn học: đi từ yêu cầu sản phẩm tới thiết kế chi tiết, mỗi bước cụ thể hơn bước trước, và mỗi yêu cầu phải có cách kiểm chứng dự kiến trước khi triển khai. Bảng~\ref{tab:quy-trinh} liệt kê các giai đoạn, tài liệu đầu ra và chương trình bày nội dung tương ứng trong báo cáo.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các giai đoạn thực hiện đề tài}
+  \label{tab:quy-trinh}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}X>{\raggedright\arraybackslash}p{2.6cm}@{}}
+    \toprule
+    Giai đoạn & Công việc và đầu ra & Trong báo cáo \\
+    \midrule
+    1. Xác định sản phẩm & Làm rõ vấn đề, ranh giới, đầu vào/ra, use case và chỉ tiêu; lập Product Requirements & Chương~\ref{chap:yeu-cau} \\
+    2. Đặc tả thiết kế & Kiến trúc, sơ đồ khối, máy trạng thái, phân chia phần cứng/phần mềm; lập Design Specification & Chương~\ref{chap:thiet-ke-he-thong} \\
+    3. Đặc tả thành phần & Hardware, Software và Test Specification & Chương~\ref{chap:phan-cung}--\ref{chap:kiem-chung} \\
+    4. Thiết kế và triển khai & Tính toán, chọn linh kiện, mô phỏng, schematic, PCB; viết firmware & Chương~\ref{chap:phan-cung}, \ref{chap:firmware} \\
+    5. Chế tạo và tích hợp & Đặt PCB, lắp ráp, bring-up từng khối, tích hợp phần cứng với firmware & Chưa thực hiện \\
+    6. Kiểm chứng & Chạy phép thử, đối chiếu với yêu cầu, lưu bằng chứng & Chương~\ref{chap:kiem-chung} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Phần cứng và firmware được phát triển song song sau khi Design Specification chốt giao diện giữa các khối. Mô phỏng được chạy ngay trong lúc thiết kế, không chờ có PCB: các khối tương tự như ngắt quá áp, mạch lái công tắc tải và dòng nạp tụ khi bật tải được mô phỏng bằng ngspice; phần logic của firmware được kiểm thử trên máy tính. Công cụ chính gồm KiCad 10 cho schematic và PCB, STM32CubeMX cùng CMake và VS Code cho firmware chạy FreeRTOS trên STM32F103.
+
+Tại thời điểm viết báo cáo, nhóm đã hoàn thành giai đoạn 1 đến 4: schematic rev~1.0 đã xuất đủ file sản xuất và firmware đã viết xong, phần logic qua toàn bộ host test. PCB chưa được chế tạo nên giai đoạn 5 chưa bắt đầu, và giai đoạn 6 mới có mô phỏng và host test. Các chỉ tiêu hiệu năng trong báo cáo vì thế là mục tiêu thiết kế đã được tính toán, chưa phải kết quả đo trên mẫu thử; Chương~\ref{chap:kiem-chung} nêu rõ phần nào đã kiểm chứng và phần nào còn chờ mẫu thử.
 
 \section{Phân công công việc}
-\chuaviet
+\label{sec:phan-cong}
+
+\canbosung{nhóm điền công việc chính của từng thành viên và cách phối hợp (họp, chia khối, rà soát chéo). Môn học yêu cầu báo cáo thể hiện việc phân chia và phối hợp công việc.}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Phân công công việc}
+  \label{tab:phan-cong}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    Thành viên & MSSV & Công việc chính \\
+    \midrule
+    Nguyễn Tuấn Minh & 2412108 & \canbosung{} \\
+    Nguyễn Quang Khải & 2411556 & \canbosung{} \\
+    Trần Hoàng Gia Hưng & 2633019 & \canbosung{} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Cấu trúc báo cáo}
-\chuaviet
+\label{sec:cau-truc}
 
+Phần còn lại của báo cáo đi theo thứ tự của quy trình ở mục~\ref{sec:quy-trinh}. Chương~\ref{chap:yeu-cau} trình bày yêu cầu sản phẩm: use case, yêu cầu chức năng, chỉ tiêu hiệu năng và cơ sở chọn các chỉ tiêu đó. Chương~\ref{chap:thiet-ke-he-thong} trình bày kiến trúc hệ thống, gồm sơ đồ khối, giao diện giữa các khối, máy trạng thái và cách phân chia nhiệm vụ giữa phần cứng và firmware. Chương~\ref{chap:phan-cung} đi vào thiết kế từng khối phần cứng, từ phân bổ ngân sách sai số và thời gian tới chọn linh kiện, tính toán và bố trí PCB. Chương~\ref{chap:firmware} mô tả kiến trúc firmware trên FreeRTOS, thuật toán đánh giá bảo vệ và đường xử lý khẩn cấp trong ngắt. Chương~\ref{chap:kiem-chung} đối chiếu từng yêu cầu với phép thử, trình bày kết quả mô phỏng, host test và kế hoạch thử trên mẫu thử. Chương~\ref{chap:ket-luan} đánh giá mức độ đáp ứng yêu cầu, nêu hạn chế và hướng phát triển. Phụ lục gồm sơ đồ nguyên lý, danh mục linh kiện, bảng gán chân MCU và danh sách phép thử chi tiết.
