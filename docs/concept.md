@@ -11,7 +11,7 @@ Dự án xây dựng một thiết bị đặt giữa nguồn DC và tải DC đ
 - cung cấp thông tin cho người dùng;
 - ngắt tải khi phát hiện điều kiện không an toàn.
 
-Thiết bị không điều chỉnh điện áp công suất cấp cho tải thành một mức cố định và không thay thế nguồn DC bên ngoài. Nguồn điện tử nội bộ vẫn tạo các rail 5 V và 3.3 V để nuôi các khối điều khiển, đo lường và giao diện.
+Thiết bị không điều chỉnh điện áp công suất cấp cho tải thành một mức cố định và không thay thế nguồn DC bên ngoài. Nguồn điện tử nội bộ vẫn tạo các rail 5 V và 3,3 V để nuôi các khối điều khiển, đo lường và giao diện.
 
 ## 2. Ranh giới hệ thống
 
@@ -28,7 +28,7 @@ Sản phẩm cuối phải được triển khai trên PCB và kiểm thử th�
 Hệ thống có hai loại luồng:
 
 - **Công suất:** nhận năng lượng từ nguồn DC và truyền tới tải qua đường công suất có khả năng đóng/ngắt.
-- **Thông tin:** nhận lệnh và cấu hình vận hành qua Buttons; trả về giá trị đo, trạng thái và cảnh báo qua Display. Loại màn hình, số nút và giao tiếp cụ thể còn TBD.
+- **Thông tin:** nhận lệnh và cấu hình vận hành qua Buttons; trả về giá trị đo, trạng thái và cảnh báo qua Display. Bản triển khai dùng bốn nút nhấn và màn hình OLED 128×64 giao tiếp I²C (Hardware Specification mục 5.14–5.15).
 
 Tải vật lý không phải một phần của hệ thống. Cấu hình vận hành xác định các ngưỡng cảnh báo/ngắt áp, dòng và sụt áp, cùng thời gian cho phép của cảnh báo thấp áp, quá áp và dòng cao; không thay đổi các giới hạn chung của thiết bị.
 
@@ -66,10 +66,10 @@ Ngân sách nguồn phải dành phần tự tiêu thụ của thiết bị trư
 - Thấp áp, quá áp và dòng cao có thời gian cho phép riêng, tính theo từng khoảng liên tục và đặt lại khi điều kiện tương ứng không còn. Không mặc định mọi cảnh báo đều có timeout; V_drop chỉ được đánh giá khi đầu ra ON.
 - Dòng khởi động và dòng tăng cao trong vận hành dùng chung quy tắc mức dòng–thời gian. Một đợt dòng còn được phép tiếp tục cấp điện vẫn có thể tạo cảnh báo; không miễn ngắt chỉ vì tải đang khởi động.
 - Sự cố quá dòng có khả năng gây hư hỏng phải có đường bảo vệ phần cứng, không phụ thuộc hoàn toàn vào firmware và không chờ thời gian cho phép của phần mềm.
-- Input Protection bảo vệ đầu vào chung; hành vi đã thống nhất là ngắt nguồn chung khi quá áp đầu vào kéo dài. Cách thực hiện, miền sự cố và phối hợp với bảo vệ ngược cực/xung còn phải được thiết kế, không suy ra từ ngưỡng quá áp vận hành của MCU.
+- Input Protection bảo vệ đầu vào chung; hành vi đã thống nhất là ngắt nguồn chung khi quá áp đầu vào kéo dài, độc lập với ngưỡng quá áp vận hành của MCU. Bản triển khai ngắt ở khoảng 16 V và chịu quá áp kéo dài không hư hỏng tới 16,7 V (Hardware Specification mục 2).
 - Khi MCU mất nguồn, reset hoặc chưa điều khiển hợp lệ, công tắc tải phải mặc định ở trạng thái OFF.
 - Trong phiên vận hành, lỗi đã được giữ cần yêu cầu phục hồi thủ công; phục hồi thành công vẫn OFF và cần lệnh ON riêng. Đổi cấu hình trong FAULT không tự xóa lỗi hoặc bật tải.
-- Sau reset, không khôi phục fault phần mềm của phiên trước; kiểm tra lại điều kiện hiện tại. Nếu HW_OCP còn giữ lỗi thì phải tiếp tục FAULT và phục hồi thủ công. Không yêu cầu lưu lỗi bền vững qua mất nguồn hoàn toàn.
+- Sau reset, không khôi phục fault phần mềm của phiên trước; kiểm tra lại điều kiện hiện tại. Riêng lỗi HW_OCP được firmware lưu bản ghi trong Flash, nên vẫn giữ FAULT qua reset và cả mất nguồn hoàn toàn, tới khi người dùng phục hồi thủ công (Design Specification mục 6.3). Các lỗi khác không được lưu bền vững.
 - Hệ thống không giả định nguồn bên ngoài sẽ luôn tự bảo vệ khi quá tải hoặc ngắn mạch.
 
 ## 7. Phạm vi ban đầu
@@ -79,7 +79,7 @@ Ngân sách nguồn phải dành phần tự tiêu thụ của thiết bị trư
 | Điện áp nguồn ngoài tại đầu nối vào (`V_in`) | `5–15 V DC` | Đã xác nhận |
 | Dòng tải liên tục | `0–1 A` | Mục tiêu thiết kế |
 | Dòng tải ngắn hạn | Trên `1 A` đến `2 A`, tối đa `1 s` khi cấu hình cho phép | Mục tiêu thiết kế |
-| Tác động bảo vệ quá dòng nhanh HW_OCP | Ngưỡng tác động thực tế `>2 A` và `≤2,5 A` | Giới hạn tác động muộn nhất; giá trị danh định và dung sai được chọn khi thiết kế, phối hợp với miền dòng vận hành đã quy định |
+| Tác động bảo vệ quá dòng nhanh HW_OCP | Ngưỡng tác động thực tế `>2 A` và `≤2,5 A` | Giới hạn tác động muộn nhất; thiết kế chọn danh định khoảng `2,25 A`, worst-case `2,13–2,39 A` (Hardware Specification mục 5.9), chưa đo trên mẫu thử |
 | Sản phẩm cuối | PCB lắp ráp và kiểm thử được | Đã xác nhận |
 
 Ba profile tải ban đầu đã thống nhất là `RESISTIVE`, `ELECTRONIC` và `FAN`, với tải đại diện lần lượt là tải thuần trở, tải điện tử có tụ đầu vào và quạt DC nhỏ. Các profile tổ chức bộ tham số theo loại tải và dùng chung quy tắc đánh giá; chúng không tạo các ngoại lệ bảo vệ riêng chỉ theo tên profile. Điện trở công suất hoặc thiết bị tải điện tử được dùng để tạo điều kiện kiểm thử có kiểm soát; quạt giúp quan sát dòng khởi động và biến động dòng trong vận hành. Profile `ELECTRONIC` mô tả loại tải cần bảo vệ, không đồng nghĩa phải dùng thiết bị tải điện tử làm tải vận hành.
@@ -98,12 +98,12 @@ Ba profile tải ban đầu đã thống nhất là `RESISTIVE`, `ELECTRONIC` v�
 
 ## 9. Những điểm còn mở
 
-- giá trị cuối cùng của các baseline hiệu năng, gồm giới hạn dòng, thời gian dòng đỉnh và thời gian phản ứng bảo vệ nhanh;
-- giá trị cụ thể của các ngưỡng/thời gian cấu hình, dung sai của mục tiêu HW_OCP 2,5 A, hysteresis và cách hiện thực các khối bảo vệ;
-- tiêu chí kiểm tra khởi động/phục hồi định lượng cho từng loại lỗi;
-- tham số cụ thể của ba profile, bộ cấu hình mặc định và khả năng bổ sung `CUSTOM`;
-- loại màn hình, số nút, giao tiếp và cách thao tác/nhập cấu hình chi tiết; model và định mức của terminal block hai chân nguồn vào; loại đầu nối tải;
-- mức dự phòng dòng tự tiêu thụ và phân phối rail nguồn nội bộ;
-- giới hạn nhiệt, điện áp tuyệt đối và thiết bị kiểm thử sẵn có.
+Các điểm mở của bản đầu đã được chốt trong đặc tả thành phần: bộ cấu hình mặc định, tham số ba profile, miền và bước chỉnh (Software Specification mục 4.1); màn hình, nút nhấn và đầu nối (Hardware Specification mục 2, 5.14–5.15); ngưỡng HW_OCP danh định (Hardware Specification mục 5.9); ngân sách nguồn nội bộ (Hardware Specification mục 3). Những điểm còn lại:
 
-Các điểm này sẽ được giải quyết dần trong đặc tả thành phần, tính toán, lựa chọn linh kiện và thử nghiệm. Các chỉ tiêu ngoài miền điện áp đã chọn vẫn là mục tiêu thiết kế, chưa phải kết quả kiểm chứng. Chúng không tự thay đổi các quyết định chức năng đã thống nhất; xem Product Requirements v2 và Design Specification để biết các ràng buộc và hành vi cụ thể.
+- kiểm chứng toàn bộ mục tiêu hiệu năng trên mẫu thử, gồm sai số đo, ngưỡng và thời gian ngắt, sụt áp, tự tiêu thụ; hiện chưa có board;
+- hiệu chuẩn kênh đo cho từng board;
+- miền sự cố chưa đặc tả hết: biên độ và năng lượng xung đầu vào, xung phía tải, dòng sự cố lớn nhất;
+- điều kiện lặp lại các đợt dòng ngắn hạn, phụ thuộc giới hạn nhiệt của phần cứng;
+- thiết bị kiểm thử, nguồn và tải đại diện cụ thể.
+
+Các chỉ tiêu ngoài miền điện áp đã chọn vẫn là mục tiêu thiết kế, chưa phải kết quả kiểm chứng. Xem Product Requirements v2 và Design Specification để biết các ràng buộc và hành vi cụ thể.

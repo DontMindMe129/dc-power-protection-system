@@ -46,8 +46,16 @@ Năm nhóm tài liệu của System Specification được ánh xạ vào repo n
 
 ## 5. Trạng thái hiện tại
 
-Giai đoạn 2 đã hoàn tất ở mức kiến trúc chức năng với baseline v0.1 và bảy diagram hiện tại. Sau khi yêu cầu sản phẩm được cập nhật lên phiên bản 2, nội dung Product Requirements, Concept và Design Specification được đồng bộ về cấu hình, quy tắc cảnh báo/ngắt và mục tiêu hiệu năng; không vẽ lại kiến trúc hoặc thay các trạng thái chỉ vì thay đổi cách đặc tả yêu cầu. Các chính sách khởi động, reset và phục hồi đã thống nhất tiếp tục được giữ nếu không xung đột với yêu cầu mới.
+Cập nhật ngày 2026-12-12.
 
-Hiện dự án đang ở Giai đoạn 3, cụ thể hóa Hardware Specification, Software Specification và Test Specification từ bộ yêu cầu v2 và kiến trúc hiện tại. Hardware Spec sơ bộ v0.2 đã bao phủ các khối, interface và kiểm chứng tích hợp. Software Spec sơ bộ v0.1 đã mô tả tổ chức chức năng, đo lường, cấu hình, bảo vệ, trạng thái, phối hợp HW_OCP, UI và timing. Cả hai sử dụng mức yêu cầu chức năng, chỉ tiêu số và cơ chế sơ bộ. Test Spec sơ bộ v0.1 đã bổ sung đối chiếu yêu cầu, 29 nhóm phép thử, tiêu chí đạt, cách ghi bằng chứng và điều kiện còn mở. Bộ tài liệu spec sơ bộ đã đủ thành phần; tiếp tục giải quyết các TBD ảnh hưởng định mức, triển khai và kết luận kiểm chứng ở bước liên quan. Kế hoạch làm việc cục bộ không thay thế đặc tả chính thức hoặc bằng chứng kiểm chứng.
+| Giai đoạn | Trạng thái |
+| --- | --- |
+| 1. Xác định sản phẩm | Xong: Concept và Product Requirements phiên bản 2 |
+| 2. Đặc tả thiết kế | Xong: kiến trúc chức năng baseline v0.1, bảy diagram, đồng bộ theo Requirements v2 |
+| 3. Đặc tả thành phần | Xong: Hardware Spec v0.3, Software Spec v0.2, Test Spec v0.2 |
+| 4. Thiết kế và triển khai | Gần xong: schematic rev 1.0 đã xuất file sản xuất (Gerber, BOM, file vị trí linh kiện); firmware FreeRTOS đã viết, phần logic qua 7/7 host test. Mô phỏng mạch tương tự đã chạy bằng ngspice cho một số khối; mô phỏng Proteus theo yêu cầu môn học chưa thực hiện |
+| 5. Chế tạo và tích hợp | Chưa bắt đầu: chưa đặt PCB, chưa có board |
+| 6. Kiểm chứng | Chỉ có host test cho logic firmware; mọi phép thử trên phần cứng chưa thực hiện |
+| 7. Bàn giao | Đang dựng khung báo cáo LaTeX tại `deliverables/report/` |
 
-Miền điện áp 5–15 V đã được chọn; các chỉ tiêu hiệu năng còn lại là mục tiêu cần được đánh giá bằng tính toán và thử nghiệm. Linh kiện, mức logic, dung sai, ngưỡng cấu hình, phân bổ thời gian và tiêu chí kiểm chứng còn mở được giải quyết ở đặc tả thành phần và thiết kế chi tiết. Việc đồng bộ tài liệu không chứng minh phần cứng đã đạt yêu cầu hoặc sẵn sàng chế tạo PCB.
+Miền điện áp 5–15 V đã được chọn; các chỉ tiêu hiệu năng còn lại là mục tiêu thiết kế đã được phân bổ và tính toán, nhưng chưa có kết quả đo trên mẫu thử. Các mục còn mở được theo dõi tại mục 7 của Hardware Spec, mục 11 của Software Spec và mục 7.3 của Test Spec. Kế hoạch làm việc cục bộ không thay thế đặc tả chính thức hoặc bằng chứng kiểm chứng.

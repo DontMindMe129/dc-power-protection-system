@@ -1,6 +1,6 @@
 # Đặc tả kiểm thử sơ bộ
 
-> Bản sơ bộ v0.1, ngày 2026-11-05. Tài liệu mô tả kế hoạch, phương pháp và tiêu chí kiểm chứng của phiên bản rebuild. Mọi phép thử đang ở trạng thái chưa thực hiện. Các điều kiện còn mở được ghi tại mục 7.3 và phải được hoàn thiện trước khi thực hiện hoặc kết luận phép thử liên quan.
+> Bản v0.2, ngày 2026-12-09. Tài liệu mô tả kế hoạch, phương pháp và tiêu chí kiểm chứng của phiên bản rebuild. Bản v0.2 điền các giá trị firmware đã chốt (Software Spec v0.2), cập nhật tiêu chí theo hai quyết định của nhóm (người dùng chọn ngưỡng dòng theo nguồn; che V_drop 20 ms sau khi ON) và ghi bằng chứng host test tại mục 5.0. Trên phần cứng, mọi phép thử vẫn ở trạng thái chưa thực hiện. Các điều kiện còn mở được ghi tại mục 7.3 và phải được hoàn thiện trước khi thực hiện hoặc kết luận phép thử liên quan.
 
 ## 1. Phạm vi và phương pháp
 
@@ -12,7 +12,7 @@ Khung phương pháp, quy trình chung và một số tình huống của Phần
 | --- | --- |
 | Rà tài liệu và tính toán | Đối chiếu BOM, định mức, ngân sách, cấu hình và thiết kế với yêu cầu |
 | Mô phỏng | Kiểm tra hành vi trong điều kiện và phạm vi mô hình công cụ hỗ trợ; ghi rõ linh kiện hoặc hiệu ứng được giản lược |
-| Giả lập firmware/tiêm sự kiện | Kiểm tra quy đổi, bộ đếm, cấu hình, trạng thái và phân xử lệnh theo dữ liệu đưa vào |
+| Giả lập firmware/tiêm sự kiện | Kiểm tra quy đổi, bộ đếm, cấu hình, trạng thái và phân xử lệnh theo dữ liệu đưa vào. Gồm host test chạy trên máy tính với phần logic thuần của firmware (mục 5.0); chỉ kết luận cho logic, không cho ADC, GPIO hay timing thực |
 | Đo từng khối | Kiểm chứng đặc tính và interface thực tế của phần đường đo/điều khiển được thử |
 | Đo tích hợp | Kiểm chứng toàn đường từ điều kiện vật lý tới phản ứng đầu ra, cùng tương tác HW/SW/UI |
 
@@ -169,42 +169,65 @@ Các phép thử nhóm này dùng thiết bị đo, tải và giới hạn theo 
 
 ## 5. Kiểm thử logic firmware
 
-Các phép thử nhóm này dùng dữ liệu/sự kiện giả lập có thời điểm xác định hoặc thiết lập phần cứng tương đương. Mặc định quan sát trạng thái, cấu hình, warning/fault và yêu cầu GPIO. Mỗi phép thử lưu dữ liệu đầu vào, trình tự lệnh, thời điểm và đầu ra mong đợi/thực tế. Kiểm chứng toàn đường vật lý được thực hiện bổ sung tại mục 6.
+Các phép thử nhóm này dùng dữ liệu/sự kiện giả lập có thời điểm xác định hoặc thiết lập phần cứng tương đương. Mặc định quan sát trạng thái, cấu hình, warning/fault và yêu cầu GPIO. Mỗi phép thử lưu dữ liệu đầu vào, trình tự lệnh, thời điểm và đầu ra mong đợi/thực tế. Kiểm chứng toàn đường vật lý được thực hiện bổ sung tại mục 6. Các giá trị tham số dùng trong phép thử lấy theo Software Spec v0.2 (mục 3, 4.1, 5.1, 6.2, 7, 8).
+
+### 5.0. Bằng chứng host test hiện có
+
+Host test biên dịch phần logic thuần của firmware (`firmware/src/logic/`) bằng gcc trên máy tính và đưa dữ liệu/sự kiện giả lập vào từng bước 1 ms. Chạy bằng:
+
+```text
+cmake -S firmware/tests -B firmware/tests/build -G Ninja
+cmake --build firmware/tests/build && ctest --test-dir firmware/tests/build --output-on-failure
+```
+
+Kết quả gần nhất: 7/7 đạt tại commit `2df72df`, ngày 2026-12-09. Để kiểm tra test có bắt được lỗi, đã thử cố ý đổi phép so sánh `>` thành `>=` trong giám sát và bỏ khóa nút lúc khởi động; các test tương ứng báo lỗi như mong đợi.
+
+| File test | Nội dung đã kiểm | Nhóm phép thử | Mức bao phủ |
+| --- | --- | --- | --- |
+| `test_config` | Ba profile tự hợp lệ; từ chối cảnh báo dòng >0,95 A, ngắt quá áp tại mức OVP phần cứng, khoảng cách V_drop <0,2 V | TS-SW-01 | Một phần: chưa thử từng quy tắc tại mục 4.1 của Software Spec; giới hạn trạng thái áp dụng nằm ở tầng task, chưa có host test |
+| `test_monitor` | Ngưỡng và biên dòng, V_in, V_drop; xác nhận 2 lượt; thời gian trước/đúng hạn; reset bộ đếm và hysteresis; bộ đếm chỉ chạy khi ON; che V_drop 20 ms; dữ liệu invalid; nhiều nguyên nhân cùng lúc | TS-SW-03, 04, 05, 09 | Phần logic đầy đủ theo danh sách |
+| `test_state_machine` | Nguồn lên chậm vẫn tới READY; V_in không lên thì FAULT sau 2 s kèm nguyên nhân; phục hồi bị từ chối báo đúng lý do, giữ FAULT/OFF, rồi phục hồi thành công | TS-SW-02, 07 | Mỏng: chưa có ON/OFF đồng thời, bảng HW_OCP khi khởi động, quy trình clear, reset ở từng trạng thái, bao phủ mọi nhánh (TS-SW-06, 08, 11) |
+| `test_measure` | Quy đổi ×7,6 và 0,6 V/A; bù rail bằng VREFINT; tiêu chí VREFINT invalid; hệ số/offset hiệu chuẩn; trung bình 4 mẫu | TS-SW-09; hỗ trợ TS-HW-04, 05 | Logic quy đổi; sai số thực phải đo trên board |
+| `test_debounce` | Dội phím tạo đúng một PRESS/RELEASE; nhấn dài 1 s một lần; lặp chỉ cho UP/DOWN; nút giữ lúc khởi động bị khóa tới khi nhả | TS-SW-10 | Logic nút |
+| `test_ui_menu` | ON/OFF đảo theo trạng thái đầu ra; giữ OK 1 s gửi một lệnh phục hồi; chỉnh giá trị đánh dấu CUSTOM và kẹp miền; bước thời gian; Apply/Cancel; vẽ màn hình vừa 8×21 | TS-SW-10 | Logic menu; hiển thị thực xem trên OLED |
+| `test_fmt` | Định dạng số hiển thị | TS-SW-10 | Phụ trợ |
+
+Host test chỉ là bằng chứng cho mức logic. Mỗi nhóm TS-SW vẫn cần bản ghi theo mục 7.1 và, khi tiêu chí liên quan GPIO hoặc timing, lượt chạy trên board.
 
 ### TS-SW-01 — Vòng đời cấu hình
 
 - **Yêu cầu và mục tiêu** — FR-01; UC-01, 07; Software Spec mục 4. Kiểm tra mặc định, kiểm tra toàn bộ cấu hình và giới hạn trạng thái áp dụng.
-- **Điều kiện và thực hiện** — Từ bộ mặc định hợp lệ, thử bộ hợp lệ, sai quan hệ ngưỡng, ngoài miền, sai thời gian và thiếu dự phòng nguồn. Lặp khi đang READY, FAULT, RUNNING, WARNING, INITIALIZING và RECOVERING. Thử hủy chỉnh và cập nhật đồng thời lượt giám sát.
+- **Điều kiện và thực hiện** — Từ bộ mặc định hợp lệ, thử bộ hợp lệ, sai quan hệ ngưỡng, ngoài miền, sai thời gian và vượt giới hạn dòng/thời gian của sản phẩm (cảnh báo >0,95 A, ngắt >1,95 A, thời gian dòng cao + 10 ms >1 s). Lặp khi đang READY, FAULT, RUNNING, WARNING, INITIALIZING và RECOVERING. Thử hủy chỉnh và cập nhật đồng thời lượt giám sát. Firmware không kiểm tra khả năng của nguồn ngoài; người dùng tự chọn ngưỡng theo nguồn (Software Spec mục 4.2), nên không có phép thử "thiếu dự phòng nguồn".
 - **Tiêu chí đạt** — Chỉ áp dụng ở READY/FAULT; cấu hình không hợp lệ bị từ chối kèm lý do, giữ bộ gần nhất, không tự tạo FAULT. RUNNING/WARNING tiếp tục theo bộ cũ và thông báo cần OFF trước. Bộ mới được áp dụng trọn vẹn; FAULT vẫn giữ lỗi, mọi lần áp dụng không tự ON/clear.
-- **Bằng chứng và TBD** — Log cấu hình trước/đề nghị/sau và kết quả từng trạng thái. Giá trị mặc định, miền/bước chỉnh, quan hệ biên và dự phòng dòng cụ thể phải được hoàn thiện trước các lượt thử số.
+- **Bằng chứng và TBD** — Log cấu hình trước/đề nghị/sau và kết quả từng trạng thái. Giá trị mặc định, miền/bước chỉnh và quan hệ biên theo Software Spec mục 4.1; mỗi quy tắc cần ít nhất một bộ vừa đạt và một bộ vừa vượt biên. Host test `test_config` mới bao phủ một phần (mục 5.0).
 
 ### TS-SW-02 — Startup Checks và lệnh ON/OFF
 
 - **Yêu cầu và mục tiêu** — FR-02; Software Spec mục 6.1–6.2. Kiểm tra khởi động và đường cấp tải.
 - **Điều kiện và thực hiện** — Cấp nguồn/reset với từng điều kiện khởi động đạt, chưa đủ dữ liệu hoặc xác định thất bại. Từ READY gửi ON, sau đó OFF; lặp OFF ở WARNING. Thử ON khi không READY và khi đồng thời xuất hiện fault.
 - **Tiêu chí đạt** — INITIALIZING/OFF khi còn chờ dữ liệu; đạt checks về READY/OFF, có lỗi về FAULT/OFF. READY nhận ON hợp lệ trực tiếp sang RUNNING; OFF bình thường về READY. Fault đồng thời ưu tiên OFF/FAULT. Lệnh ON sai trạng thái không được lưu để tự bật sau đó.
-- **Bằng chứng và TBD** — Log checks, trạng thái và GPIO. Timeout khởi tạo và tiêu chí hợp lệ/sẵn sàng theo Software Spec mục 11.
+- **Bằng chứng và TBD** — Log checks, trạng thái và GPIO. Timeout khởi tạo 2 s và tiêu chí sẵn sàng theo Software Spec mục 6.2: thử nguồn lên chậm (V_in dưới ngưỡng ngắt thấp một lúc rồi lên) phải tới READY, không FAULT; V_in không lên trong 2 s phải FAULT kèm nguyên nhân. Hai ca này đã có trong `test_state_machine`.
 
 ### TS-SW-03 — Cảnh báo theo mức và ba bộ đếm độc lập
 
 - **Yêu cầu và mục tiêu** — FR-07, 08, 09; Software Spec mục 5. Kiểm tra V_in thấp, V_in cao và I_load cao.
 - **Điều kiện và thực hiện** — Đang RUNNING với bộ cấu hình hợp lệ. Đưa từng đại lượng vào vùng cảnh báo ở thời gian trước, tại và sau giới hạn; thử cảnh báo ngắt quãng, các khoảng rời nhau và nhiều cảnh báo chồng lấn. Thử cùng dạng dòng lúc khởi động và runtime.
-- **Tiêu chí đạt** — Chưa đạt điều kiện ngắt thì WARNING và tiếp tục cấp điện. Điều kiện hết thì xóa riêng warning/reset riêng bộ đếm; không cộng dồn các khoảng rời nhau. Hết thời gian cho phép mà điều kiện còn thì OFF/FAULT. Còn bất kỳ warning nào thì không về RUNNING. Không có miễn bảo vệ riêng cho khởi động tải.
-- **Bằng chứng và TBD** — Trace theo thời gian cho từng điều kiện và timer. Giá trị T, cách so sánh tại biên và hysteresis dùng cấu hình đã chốt; toàn đường đo tại TS-IN-04.
+- **Tiêu chí đạt** — Chưa đạt điều kiện ngắt thì WARNING và tiếp tục cấp điện. Điều kiện hết thì xóa riêng warning/reset riêng bộ đếm; không cộng dồn các khoảng rời nhau. Hết thời gian cho phép mà điều kiện còn thì OFF/FAULT. Còn bất kỳ warning nào thì không về RUNNING. Không có miễn bảo vệ riêng cho khởi động tải đối với V_in và I_load; ngoại lệ duy nhất đã chốt là che V_drop 20 ms sau khi ON (TS-SW-05). Bộ đếm thời gian chỉ chạy khi ON: khi OFF, vùng cảnh báo chỉ hiện cảnh báo, không tạo ngắt theo thời gian.
+- **Bằng chứng và TBD** — Trace theo thời gian cho từng điều kiện và timer. Thời gian cho phép theo cấu hình (mặc định 500/200/100 ms); thử tại T − 1 ms và T. So sánh tại biên và hysteresis theo Software Spec mục 5.1: thử tại đúng ngưỡng cảnh báo, và thử rời vùng cảnh báo trong/ngoài dải hysteresis. Logic đã có trong `test_monitor`; toàn đường đo tại TS-IN-04.
 
 ### TS-SW-04 — Ngắt trực tiếp theo mức
 
 - **Yêu cầu và mục tiêu** — FR-09, 10; Software Spec mục 5.1–5.2. Kiểm tra ngắt thấp áp/quá áp/quá dòng khi đạt ngưỡng ngắt.
 - **Điều kiện và thực hiện** — Từ RUNNING, đưa từng đại lượng trực tiếp tới miền ngắt, gồm lúc timer cảnh báo chưa hết và trường hợp bỏ qua miền cảnh báo. Giữ điều kiện ngắn/dài theo mô hình lấy mẫu được đặc tả.
 - **Tiêu chí đạt** — Yêu cầu OFF, lưu đúng nguyên nhân và FAULT; không chờ hết timer cảnh báo. Hết điều kiện vẫn giữ FAULT cho tới phục hồi hợp lệ hoặc luồng reset đã quy định. Thời gian thật từ điều kiện vật lý tới ngắt kiểm chứng tại TS-IN-04.
-- **Bằng chứng và TBD** — Trace đầu vào, phát hiện, fault và yêu cầu đầu ra. Biên ngưỡng, lọc và điều kiện xung tối thiểu cần phối hợp yêu cầu timing; không tự thêm khoảng miễn ngắt.
+- **Bằng chứng và TBD** — Trace đầu vào, phát hiện, fault và yêu cầu đầu ra. Ngắt theo mức cần hai lượt đánh giá liên tiếp ở mức ngắt (Software Spec mục 5.1): một mẫu đơn lẻ không tạo FAULT, hai mẫu liên tiếp thì tạo. Thời gian xác nhận này nằm trong ngân sách 10 ms; không thêm khoảng miễn ngắt nào khác ngoài che V_drop tại TS-SW-05.
 
 ### TS-SW-05 — V_drop và diễn giải V_load
 
 - **Yêu cầu và mục tiêu** — FR-04, 07, 08, 09; Software Spec mục 3, 5. Kiểm tra phép trừ và điều kiện đánh giá.
 - **Điều kiện và thực hiện** — Giả lập V_in/V_load đồng thời trong các miền bình thường, warning và ngắt; lặp khi OFF, khi còn điện áp dư và khi một kênh invalid. Thử hai điện áp cùng giảm nhưng chênh lệch nhỏ.
-- **Tiêu chí đạt** — Tính đúng V_drop khi dữ liệu phù hợp; chỉ đánh giá sụt áp khi ON. V_drop đạt ngưỡng ngắt thì OFF/FAULT, không thêm timeout cảnh báo riêng. Khi OFF, điện áp dư hoặc V_load thấp không tự tạo lỗi; không tự thêm lỗi thấp V_load trùng điều kiện V_in/V_drop.
-- **Bằng chứng và TBD** — Bộ giá trị, trạng thái và kết quả mong đợi/thực tế. Sai số phép đo kiểm tra tại TS-HW-04; giới hạn lệch mẫu/hysteresis còn theo mục 7.3.
+- **Tiêu chí đạt** — Tính đúng V_drop khi dữ liệu phù hợp; chỉ đánh giá sụt áp khi ON và sau 20 ms kể từ lệnh ON. Trong 20 ms đầu, V_drop lớn không tạo cảnh báo hay FAULT; từ 20 ms trở đi, V_drop đạt ngưỡng ngắt thì OFF/FAULT, không thêm timeout cảnh báo riêng. Khi OFF, điện áp dư hoặc V_load thấp không tự tạo lỗi; không tự thêm lỗi thấp V_load trùng điều kiện V_in/V_drop.
+- **Bằng chứng và TBD** — Bộ giá trị, trạng thái và kết quả mong đợi/thực tế. Sai số phép đo kiểm tra tại TS-HW-04. Hysteresis V_drop 20 mV; hai kênh điện áp lấy trong cùng lượt quét ADC (Software Spec mục 3). Logic, gồm cửa sổ che 20 ms, đã có trong `test_monitor`; độ đủ của 20 ms kiểm chứng tại TS-IN-04.
 
 ### TS-SW-06 — Nhiều nguyên nhân và ưu tiên sự kiện
 
@@ -218,7 +241,7 @@ Các phép thử nhóm này dùng dữ liệu/sự kiện giả lập có thời
 - **Yêu cầu và mục tiêu** — FR-11; Software Spec mục 6.3, 7. Kiểm tra phục hồi thủ công và xác nhận clear.
 - **Điều kiện và thực hiện** — Từ FAULT, thử yêu cầu phục hồi khi nguyên nhân còn/hết, dữ liệu invalid, cấu hình vừa đổi và có nhiều lỗi. Với HW_OCP, thử clear thành công, thất bại, timeout, lỗi xuất hiện đồng thời hoặc tái xuất hiện ngay sau clear.
 - **Tiêu chí đạt** — RECOVERING luôn OFF. Lỗi MCU không bắt buộc clear HW nếu latch không giữ lỗi. HW clear chỉ sau checks đạt và phải đọc lại xác nhận; lỗi ưu tiên clear. Thất bại về FAULT/OFF với lý do. Mọi lỗi ngăn phục hồi được xử lý mới READY/OFF; cần ON mới. I_load gần 0 khi OFF không tự xác nhận tải hết ngắn mạch.
-- **Bằng chứng và TBD** — Log nguyên nhân/checks và dạng sóng enable/clear/status cho phép thử tích hợp. Timing clear, timeout và tiêu chí theo nguyên nhân còn TBD.
+- **Bằng chứng và TBD** — Log nguyên nhân/checks và dạng sóng enable/clear/status cho phép thử tích hợp. Clear HIGH 2 ms, chờ 2 ms rồi đọc lại (Software Spec mục 7). Phục hồi thất bại phải báo lý do đầu tiên không đạt theo thứ tự: nguồn, dữ liệu, cấu hình, V_in, lỗi còn hiện hành; mỗi lý do cần một biến thể. Host test mới có các ca lý do thất bại và phục hồi thành công; chưa có ca clear HW_OCP thất bại/tái xuất hiện.
 
 ### TS-SW-08 — Reset và chính sách lỗi qua khởi động lại
 
@@ -232,14 +255,14 @@ Các phép thử nhóm này dùng dữ liệu/sự kiện giả lập có thời
 - **Yêu cầu và mục tiêu** — Software Spec mục 3, hành vi đã xác nhận. Kiểm tra mất cập nhật, invalid và dữ liệu dùng chung.
 - **Điều kiện và thực hiện** — Ngăn một hoặc nhiều kênh cập nhật, báo lỗi ADC mà driver hỗ trợ hoặc đưa dữ liệu quá hạn; thử ở INITIALIZING, READY, RUNNING/WARNING và RECOVERING. Thử cập nhật xen kẽ đọc dữ liệu/cấu hình.
 - **Tiêu chí đạt** — Chưa có dữ liệu đầu tiên thì INITIALIZING/OFF. Khi xác định dữ liệu mất hiệu lực, ngăn ON nếu OFF; đang ON thì OFF/FAULT và ghi lỗi giám sát. Không phục hồi thành công khi dữ liệu bắt buộc invalid; không dùng lẫn bộ dữ liệu/cấu hình chưa công bố trọn vẹn.
-- **Bằng chứng và TBD** — Timestamp, cờ hợp lệ, trạng thái và yêu cầu đầu ra. Tuổi dữ liệu tối đa, tiêu chí xác định mất hiệu lực và phục hồi còn TBD; phân biệt sự cố thật với điều kiện điện bất thường nhưng phép đo vẫn hợp lệ.
+- **Bằng chứng và TBD** — Timestamp, cờ hợp lệ, trạng thái và yêu cầu đầu ra. Tiêu chí theo Software Spec mục 3: dữ liệu invalid khi không có lượt quét mới trong 10 ms, VDD tính từ VREFINT ngoài 2,8–3,6 V, hoặc chưa đủ 4 mẫu trung bình; khi ON, hai lượt invalid liên tiếp thì OFF/FAULT. Biến thể trên board: dừng trigger ADC. Phân biệt sự cố thật với điều kiện điện bất thường nhưng phép đo vẫn hợp lệ. Logic đã có trong `test_monitor` và `test_measure`.
 
 ### TS-SW-10 — Buttons, Display và cấu hình qua UI
 
 - **Yêu cầu và mục tiêu** — FR-01, 02, 06, 08, 11; Software Spec mục 8. Kiểm tra thao tác và thông tin hiển thị.
 - **Điều kiện và thực hiện** — Thử nhấn/giữ/thả/dội nút, chỉnh/xác nhận/hủy cấu hình và chuyển màn hình khi có warning/fault. Giữ nút ON hoặc phục hồi lúc cấp nguồn/reset; sau đó nhả/nhấn lại. Lặp khi nút có nhiều chức năng theo UI thực tế.
 - **Tiêu chí đạt** — Một thao tác được nhận đúng số lần, giữ ON/phục hồi không tạo lặp lệnh. Nút giữ lúc khởi động chỉ nhận thao tác mới sau nhả/nhấn lại. Hiển thị đúng dữ liệu, đơn vị, cấu hình, trạng thái và nguyên nhân; dữ liệu invalid không bị trình bày như dữ liệu hiện tại. Menu không tự bật/clear lỗi hoặc cản xử lý bảo vệ.
-- **Bằng chứng và TBD** — Log thao tác, ảnh/video màn hình và trạng thái. Số nút, debounce, nhấn dài/lặp chỉnh và layout theo thiết kế UI; chu kỳ hiển thị đo tại TS-IN-05.
+- **Bằng chứng và TBD** — Log thao tác, ảnh/video màn hình và trạng thái. Bốn nút và sơ đồ thao tác theo Software Spec mục 8.1: chống dội 20 ms, giữ MENU/OK 1 s để phục hồi, lặp UP/DOWN sau 500 ms mỗi 100 ms; ON/OFF phải tắt được tải cả khi đang trong menu. Dữ liệu invalid hiển thị "--". Logic đã có trong `test_debounce` và `test_ui_menu`; chu kỳ hiển thị đo tại TS-IN-05.
 
 ### TS-SW-11 — Bao phủ state diagram
 
@@ -280,7 +303,8 @@ Các phép thử nhóm này dùng dữ liệu/sự kiện giả lập có thời
 - **Phương pháp và điều kiện đầu** — Đo từ V_in, I_load hoặc V_drop vật lý tới ngắt thực tế. Cấu hình ngưỡng trong miền thử cho phép, bảo vệ phần cứng vẫn hoạt động. Phép thử dòng phải chọn vùng quan sát được ngắt phần mềm trước HW_OCP.
 - **Thực hiện** — Với từng đại lượng, tạo bước qua ngưỡng ngắt. Với thấp áp, quá áp và dòng cao, giữ trong vùng cảnh báo tới hết thời gian cho phép. Lặp theo các thời điểm tương đối với chu kỳ lấy mẫu và khi UI/UART hoạt động đồng thời.
 - **Tiêu chí đạt** — Ngắt thực tế ≤10 ms từ khi đại lượng đạt điều kiện ngắt theo mức; trường hợp theo thời gian tính từ khi thời gian cho phép hết mà điều kiện còn. Bao gồm Sensing, lấy mẫu, lọc, xử lý và Switch. V_drop không có timeout riêng. Lỗi đúng nguyên nhân và giữ FAULT/OFF.
-- **Bằng chứng và TBD** — Waveform kích thích/ngắt, cấu hình, log đối chiếu. Cần chốt biên ngưỡng/hysteresis, cách tính thời điểm vật lý của điều kiện thời gian và tiêu chí ngắt. Thử dữ liệu giả lập chỉ kết luận cho logic/đường phía sau điểm tiêm.
+- **Bằng chứng và TBD** — Waveform kích thích/ngắt, cấu hình, log đối chiếu. Ước lượng firmware khoảng 6 ms (Software Spec mục 9), phần còn lại cho Sensing và Switch. Cần chốt cách tính thời điểm vật lý của điều kiện thời gian và tiêu chí ngắt. Thử dữ liệu giả lập chỉ kết luận cho logic/đường phía sau điểm tiêm.
+- **Ngoại lệ V_drop khi ON** — Với V_drop, mốc ≤10 ms chỉ áp dụng khi điều kiện xuất hiện từ 20 ms sau lệnh ON trở đi. Lỗi sụt áp có sẵn lúc ON được ghi riêng với tiêu chí ngắt ≤20 ms + 10 ms kể từ lệnh ON. Thêm phép đo dạng sóng V_in/V_load khi ON với từng tải đại diện để xác nhận V_drop đã về dưới ngưỡng cảnh báo trước khi hết 20 ms; nếu không, ghi sai lệch và xem lại độ dài cửa sổ.
 
 ### TS-IN-05 — Chu kỳ dữ liệu và giao diện khi xử lý đồng thời
 
@@ -292,11 +316,11 @@ Các phép thử nhóm này dùng dữ liệu/sự kiện giả lập có thời
 
 ### TS-IN-06 — Tự tiêu thụ và ngân sách nguồn
 
-- **Yêu cầu và mục tiêu** — PR-PWR-01 đến 04; Design Spec mục 3.2. Kiểm tra nguồn chung và dự phòng điều khiển.
+- **Yêu cầu và mục tiêu** — PR-PWR-01 đến 04; Design Spec mục 3.2. Kiểm tra nguồn chung và dòng tự tiêu thụ của khối điều khiển.
 - **Phương pháp và điều kiện đầu** — Không nối tải ngoài, thiết bị ổn định, các khối điều khiển/đo/UI hoạt động bình thường. Loại trừ hoặc ghi rõ các đường cấp phụ.
-- **Thực hiện** — Đo công suất tại đầu nối vào ở cả ON/OFF trên miền 5–15 V. Kiểm tra MCU/đo/UI tiếp tục hoạt động khi tắt tải nếu nguồn còn hợp lệ. Thử vận hành không có nguồn phụ. Riêng khi mang tải, xác định dòng điều khiển quy về đầu vào và đối chiếu ngân sách nguồn/cấu hình/cầu chì.
-- **Tiêu chí đạt** — Công suất không tải sau ổn định ≤2 W tại cả ON/OFF. Tắt tải không chủ động cắt nguồn điều khiển; vận hành bình thường bằng nguồn DC chung. Giới hạn cấu hình tải dành đủ dự phòng điều khiển theo thiết kế, có xét miền nguồn và chế độ. Kết quả đo không tải không thay cho ngân sách khi mang tải.
-- **Bằng chứng và TBD** — Bảng công suất theo V_in/trạng thái, dòng rail và tính toán dự phòng. Danh sách điểm nguồn, chế độ UI, thời gian ổn định và mức dự phòng đầu vào còn TBD.
+- **Thực hiện** — Đo công suất tại đầu nối vào ở cả ON/OFF trên miền 5–15 V. Kiểm tra MCU/đo/UI tiếp tục hoạt động khi tắt tải nếu nguồn còn hợp lệ. Thử vận hành không có nguồn phụ. Riêng khi mang tải, xác định dòng điều khiển quy về đầu vào và đối chiếu cầu chì.
+- **Tiêu chí đạt** — Công suất không tải sau ổn định ≤2 W tại cả ON/OFF. Tắt tải không chủ động cắt nguồn điều khiển; vận hành bình thường bằng nguồn DC chung. Dòng tự tiêu thụ quy về đầu vào được đo trên miền 5–15 V và công bố, để người dùng trừ ra khi chọn ngưỡng dòng theo khả năng nguồn (Software Spec mục 4.2). Kết quả đo không tải không thay cho số đo khi mang tải.
+- **Bằng chứng và TBD** — Bảng công suất và dòng đầu vào theo V_in/trạng thái, dòng rail. Danh sách điểm nguồn, chế độ UI và thời gian ổn định còn TBD.
 
 ### TS-IN-07 — Tải đại diện và đổi nguồn/tải
 
@@ -342,12 +366,12 @@ Kết quả vượt giới hạn được ghi không đạt khi hệ đo đủ c
 | --- | --- | --- |
 | Nguồn, tải và thiết bị cụ thể | Miền áp/dòng, khả năng tạo vượt ngưỡng, độ chính xác và năng lượng | HW Design và chuẩn bị thiết bị trước thử công suất |
 | Miền sự cố đầu vào/đầu ra, dòng sự cố và năng lượng | TS-HW-01, 05, 09, 10; TS-IN-03, 07 | HW Spec mục 7 và lựa chọn linh kiện/phương án bảo vệ |
-| Cấu hình mặc định, ngưỡng và thời gian, hysteresis, dự phòng dòng | TS-SW-01 đến 08; TS-IN-01, 04, 07 | HW/Software Design; giữ nguyên giới hạn chung đã đặt |
-| Tuổi dữ liệu, timeout khởi tạo/clear, điều kiện phục hồi và sẵn sàng | TS-SW-02, 07, 09; TS-HW-03, 08 | HW/Software Spec và khả năng quan sát của phần cứng |
+| Hiệu chuẩn từng board (VREFINT, hệ số/offset) | TS-HW-04, 05; TS-IN-02, 05 | Đo trên board trước các phép thử sai số. Cấu hình, hysteresis, tuổi dữ liệu và timeout đã chốt tại Software Spec v0.2 |
+| Host test cho các nhánh state machine còn thiếu | TS-SW-06, 07, 08, 11 | Bổ sung trước bring-up: ON/OFF đồng thời, bảng HW_OCP khi khởi động, clear thất bại/tái xuất hiện, reset ở từng trạng thái |
 | Điểm thử, miền nhiệt, thời gian ổn định và số lần lặp | Sai số, nhiệt, dòng rò, liên tục/ngắn hạn, rail và độ lặp ngưỡng | HW Design và kế hoạch chạy thử cuối cùng |
 | Cách xác nhận ngắt thực tế, tốc độ biến đổi và mức vượt ngưỡng | TS-HW-07, 09; TS-IN-03, 04 | Thiết kế bàn thử và thiết bị đo; ghi mốc cho từng dạng thử |
 | Độ không bảo đảm và quy tắc kết luận | Khả năng chứng minh sai số, dòng rò, ngưỡng, thời gian và ripple | Chọn thang/đầu đo, đánh giá hệ đo trước kết luận định lượng |
-| MCU/Display/Buttons và UART cụ thể | Timing, UI, lỗi driver, cơ chế quan sát dữ liệu | Hardware/Software Design; hoàn thiện biến thể thử theo triển khai |
+| Điểm quan sát timing của firmware | TS-IN-04, 05 | MCU, Display, Buttons và UART đã chốt (HW Spec v0.3 mục 5.13–5.15). Còn chọn chân GPIO đánh dấu thời điểm quyết định ngắt nếu cần đo bằng oscilloscope |
 | Phạm vi và độ trung thực mô phỏng | Khả năng kiểm chứng bằng Proteus hoặc công cụ phù hợp | Ghi mô hình, điều kiện giản lược và yêu cầu cần đo bổ sung |
 
 Test Spec sơ bộ đã lập nhóm phép thử cho các yêu cầu hiện hành. Bộ tài liệu đủ để tiếp tục thiết kế và hoàn thiện điều kiện kiểm chứng; kết luận đáp ứng sản phẩm phụ thuộc các phép thử thực tế và bằng chứng được ghi nhận.

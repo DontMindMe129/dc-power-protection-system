@@ -133,7 +133,7 @@ Miền điện áp 5–15 V đã được lựa chọn cho đề tài. Các giá
 
 **a. Phạm vi nguồn, tải**
 
-Mức 5–15 V là khoảng điện áp nhóm đặt ra để thiết kế. Còn các giá trị, thông số liên quan đến điện áp đến từ các loại tải dự định sẽ được kiểm thử sau:
+Mức 5–15 V là khoảng điện áp nhóm đặt ra để thiết kế. Còn các giá trị, thông số liên quan đến dòng điện đến từ các loại tải dự định sẽ được kiểm thử sau:
 
 - Tải ổn định có dòng liên tục đến 1 A.
 - Tải có dòng khởi động cao có dòng vận hành đến 1 A. Dòng khởi động có thể lên đến 2 A, với thời gian trên 1 A không quá 1 s.

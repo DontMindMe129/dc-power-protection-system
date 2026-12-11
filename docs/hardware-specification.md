@@ -1,6 +1,6 @@
 # Đặc tả phần cứng sơ bộ
 
-> Bản sơ bộ v0.2, cập nhật ngày 2026-11-05. Đã bao phủ các khối của kiến trúc, interface và kiểm chứng tích hợp theo yêu cầu chức năng, chỉ tiêu số và cơ chế sơ bộ. Các phần bổ sung được xây dựng theo ủy quyền hoàn thiện HW Spec của nhóm; các phương án chưa được duyệt riêng được ghi rõ. Những thông số còn mở nằm tại mục 7. Các chỉ tiêu cần được tính toán và kiểm chứng khi thiết kế.
+> Bản v0.3, cập nhật ngày 2026-12-09. Bản v0.3 ghi giá trị linh kiện của schematic rev 1.0 (đã xuất file sản xuất) vào các mục Sensing, MCU, Buttons và Display (5.5, 5.6, 5.12–5.15); các mục yêu cầu và hướng đã duyệt không đổi. Đã bao phủ các khối của kiến trúc, interface và kiểm chứng tích hợp theo yêu cầu chức năng, chỉ tiêu số và cơ chế sơ bộ. Các phần bổ sung được xây dựng theo ủy quyền hoàn thiện HW Spec của nhóm; các phương án chưa được duyệt riêng được ghi rõ. Những thông số còn mở nằm tại mục 7. Các chỉ tiêu cần được tính toán và kiểm chứng khi thiết kế. Ngày 2026-12-12: sửa các câu còn ghi trạng thái trước schematic rev 1.0 (mục 2, 4, 5.11, 5.15, 7).
 
 ## 1. Phạm vi và ràng buộc chung
 
@@ -40,11 +40,11 @@ Tải đại diện kế thừa Concept gồm RESISTIVE, ELECTRONIC và FAN; ph�
 | --- | --- |
 | Đầu nối | Terminal block hai chân cọc vít, ký hiệu DC+ và DC−; đã xác nhận dạng đầu nối |
 | Cô lập dòng sự cố | Cầu chì ống dùng một lần, có đế tháo được. Schematic hiện tại: F1 là cầu chì thủy tinh 5 × 20 mm **tác động nhanh F4A** đặt trên cặp kẹp PCB (chốt ngày 2026-11-24, vì các nguồn mua không có T3.15A 5 × 20). Dòng làm việc tối đa khoảng 2,1 A, tức khoảng 50% định mức. Dòng nạp tụ tải đã được mạch làm chậm tốc độ đóng giới hạn ở khoảng 1,5 A nên không cần loại tác động chậm. Cần kiểm tra khả năng cắt DC so với dòng sự cố của nguồn |
-| Ngược cực | Ưu tiên khảo sát P-MOSFET high-side; phối hợp lại với controller ngắt quá áp |
+| Ngược cực | P-MOSFET high-side Q1 (AO4435), đặt sau F1 và trước Q2 ngắt quá áp; tạo net `V_IN_REV_PROTECTED` |
 | Hạn chế xung | Schematic hiện tại có hai TVS SMBJ15CA hai chiều. D19 đặt ở `V_IN_FUSED`, trước Q1/Q2, kẹp xung ở khoảng 24,4 V (dưới mức 30 V của AO4435, 36 V của LM393/LM339 và 28 V của TPS54202). D1 đặt ở `V_PROTECTED`, sau Q2 |
 | Ngắt quá áp | Hướng đã duyệt: controller bảo vệ nguồn chuyên dụng kết hợp MOSFET ngoài. Schematic hiện tại triển khai bằng mạch rời: comparator U1A (LM393) điều khiển Q2, ngưỡng chỉnh bằng RV1. Ngưỡng OVP phải đặt trên 15 V và dưới 16,7 V (Vbr min của D1), để D1 không dẫn liên tục khi quá áp kéo dài. R5 10k + RV1 500 Ω giới hạn dải chỉnh danh định ở 15,5–16,2 V (trước đây R5 8,2k + RV1 5k cho dải 12,6–19,5 V). Đề xuất chỉnh khoảng 16,0 V; hysteresis khoảng 0,19 V. R3 (kéo gate Q2 lên khi quá áp) giảm từ 100k xuống 10k. Mô phỏng `V_in` nhảy 15 → 24 V khi đang chạy, nguồn có điện trở trong 0,2 Ω: D1 chỉ phải dẫn khoảng 78 µs và hấp thụ khoảng 18 mJ, so với 607 µs và 144 mJ khi R3 = 100k. Script nằm trong `.tmp/ovp-r3-2026-11-23/`. Khi chưa chỉnh, sai số linh kiện có thể làm ngưỡng lệch trong khoảng 14,8–16,9 V, nên phải chỉnh và đo trên từng board |
 
-Model linh kiện, định mức cầu chì, miền sự cố, ngưỡng ngắt và phục hồi còn mở. LM74502 là ứng viên tham khảo. **Miền chịu quá áp kéo dài, chốt ngày 2026-11-23: không hư hỏng tới 16,7 V.** Mốc 24 V từng được đề xuất không được chọn.
+LM74502 từng là ứng viên cho hướng dùng controller chuyên dụng; schematic rev 1.0 dùng mạch rời như bảng trên. Còn mở: biên độ và năng lượng xung đầu vào chịu được. **Miền chịu quá áp kéo dài, chốt ngày 2026-11-23: không hư hỏng tới 16,7 V.** Mốc 24 V từng được đề xuất không được chọn.
 - Từ 16,0 đến 16,7 V: OVP (Q2) ngắt nguồn chung và tự phục hồi khi điện áp về bình thường.
 - Trên 16,7 V kéo dài, ví dụ cắm nhầm adapter 24 V: D19 dẫn liên tục và **là linh kiện hy sinh**. Kết quả phụ thuộc khả năng cấp dòng của nguồn so với đặc tính đứt của F1 (F4A tác động nhanh, IEC 60127-2):
 
@@ -105,9 +105,9 @@ Nhánh tải phải có cơ chế hạn chế xung và xử lý năng lượng k
 
 ### Hướng thiết kế đã duyệt và kiểm chứng
 
-Chọn hai P-MOSFET mắc back-to-back high-side để chặn hai chiều khi OFF. Tổng điện trở và thời gian ngắt áp dụng cho cả cụm. Khi ON, các kênh dẫn có thể truyền dòng hai chiều; khả năng bảo vệ dòng ngược khi ON còn mở.
+Chọn hai P-MOSFET Q3, Q4 (AOD4185) mắc back-to-back high-side để chặn hai chiều khi OFF. Tổng điện trở và thời gian ngắt áp dụng cho cả cụm. Khi ON, các kênh dẫn có thể truyền dòng hai chiều; khả năng bảo vệ dòng ngược khi ON còn mở.
 
-Diode hồi dòng và/hoặc TVS là hướng khảo sát xử lý xung. Phương án TVS đơn hướng ở đầu ra mới được đề xuất.
+Schematic rev 1.0 đặt TVS hai chiều D15 (SMBJ15CA) và diode hồi dòng D16 (SS34) tại `V_LOAD`. Vì miền xung và năng lượng phía tải chưa được đặc tả, định mức của hai linh kiện này chưa được kiểm.
 
 **Giới hạn tốc độ đóng (dòng nạp tụ tải).** Nếu MOSFET đóng trong khoảng 1 µs, tụ C2 trên board và nguồn xả thẳng vào tụ đầu vào của tải. Mô phỏng ngspice cho dòng đỉnh 9–75 A, nên HW_OCP tác động khi bật với tụ tải từ khoảng 4,7 µF trở lên. Schematic hiện tại khắc phục bằng các thay đổi sau:
 - Bật qua R25 220 kΩ. D14 (1N4148) vẫn được giữ làm diode kẹp B-E của Q6 (anode ở emitter, cathode ở base). Đường kéo gate xuống nhanh qua D14 được chặn bằng Schottky D21 (SS14) nối tiếp R47, chỉ cho dòng chạy từ Q6 sang gate.
@@ -184,7 +184,19 @@ Cơ chế đo theo mục 5.5. Giá trị và model linh kiện được lựa ch
 
 Chọn điện trở shunt nối tiếp nhánh tải kết hợp IC khuếch đại đo dòng chuyên dụng (current-sense amplifier). Dòng tải tạo điện áp chênh lệch trên shunt; IC khuếch đại thành Current Information dạng analog, phân phối tới ADC phục vụ MCU và đầu vào phát hiện quá dòng của HW_OCP.
 
-Giá trị/dung sai shunt, hệ số khuếch đại, model IC, ADC và mạch phụ được lựa chọn trong Hardware Design. Việc phân phối tín hiệu phải đáp ứng sai số, miền thông tin và độ trễ đã chốt. Độ trễ đường HW_OCP theo mục 5.2; các đặc tính interface analog và đường đo phục vụ MCU còn phải được đặc tả.
+Việc phân phối tín hiệu phải đáp ứng sai số, miền thông tin và độ trễ đã chốt. Độ trễ đường HW_OCP theo mục 5.2.
+
+Triển khai trong schematic rev 1.0:
+
+| Khâu | Linh kiện | Giá trị |
+| --- | --- | --- |
+| Shunt | R14, đặt phía cao giữa `V_PROTECTED` và Power Switch | 10 mΩ; sụt áp 10 mV tại 1 A, 20 mV tại 2 A |
+| Khuếch đại | U6 INA180A3, nguồn `V_CTRL_5V` | 100 V/V |
+| Hạ mức | R15 10 kΩ / R16 15 kΩ | ×0,6 |
+| `CURRENT_INFORMATION` | Lọc C20 470 pF; nhánh tới LM393 U1 (HW_OCP) và nhánh qua R37 1 kΩ tới PA2 | 0,6 V/A: 2,5 A ↔ 1,5 V, 3 A ↔ 1,8 V |
+| Bảo vệ chân ADC | BAS70 kẹp về rail 3,3 V (D8) và GND (D13) | — |
+
+Ngõ ra INA180 không xuống tới đúng 0 V, nên offset kênh dòng phải hiệu chuẩn từ hai điểm dòng dương, không lấy điểm 0 A (Software Spec mục 3).
 
 ### 5.6. Hướng triển khai Voltage Sensing và ADC đã duyệt
 
@@ -192,7 +204,19 @@ Mỗi kênh điện áp dùng mạng chia áp điện trở và mạch bảo v�
 
 Mạch bảo vệ phải giữ điện áp/dòng vào chân ADC và các phần xử lý tín hiệu liên quan trong giới hạn cho phép theo miền sự cố được đặc tả, gồm quá áp, xung, điện áp âm và đầu đo có điện khi MCU mất nguồn. Kênh V_in lấy trước Input Protection được bảo vệ riêng theo kiến trúc.
 
-Giá trị/dung sai điện trở, model bảo vệ, lọc/đệm nếu cần và lựa chọn ADC được hoàn thiện trong Hardware Design. Trở kháng nguồn tín hiệu, thời gian lấy mẫu, tham chiếu ADC và cách kiểm soát sai số phải được phối hợp để đáp ứng sai số toàn kênh. Các đặc tính interface analog và timing phục vụ MCU còn phải được đặc tả.
+Trở kháng nguồn tín hiệu, thời gian lấy mẫu, tham chiếu ADC và cách kiểm soát sai số phải được phối hợp để đáp ứng sai số toàn kênh.
+
+Triển khai trong schematic rev 1.0 (V_in và V_load giống nhau):
+
+| Khâu | V_in | V_load | Giá trị |
+| --- | --- | --- | --- |
+| Điểm lấy mẫu | Net `V_IN` tại J1, trước cầu chì F1 | Net `V_LOAD` tại J2 | — |
+| Chia áp | R39 3,3 kΩ + R31 3,3 kΩ / R32 1 kΩ | R40 3,3 kΩ + R33 3,3 kΩ / R34 1 kΩ | ×7,6: 20 V ↔ 2,63 V; toàn thang ADC 3,3 V ↔ khoảng 25 V |
+| Kẹp âm giữa hai điện trở trên | D9 1N4148 | D10 1N4148 | Chịu ngược cực tại điểm đo |
+| Lọc tại nút chia | C12 10 nF | C13 10 nF | — |
+| Điện trở nối tiếp và kẹp tại chân ADC | R35 330 Ω; BAS70 D6 (về 3,3 V), D11 (về GND) | R36 330 Ω; D7, D12 | Chân PA0 / PA1 |
+
+ADC là ADC1 12 bit tích hợp trong STM32F103, tham chiếu là rail 3,3 V của Blue Pill. Sai số rail được bù bằng VREFINT đo trong cùng lượt quét; VREFINT của F103 chỉ có dung sai 1,16–1,26 V và không có giá trị hiệu chuẩn từ nhà sản xuất. Cộng với dung sai điện trở chia áp, sai số trước hiệu chuẩn lớn hơn nhiều ngân sách ±25 mV của mục 5.8, nên **hiệu chuẩn từng board là bắt buộc** (Software Spec mục 3).
 
 ### 5.7. Chu kỳ cập nhật dữ liệu đo phục vụ MCU đã chốt
 
@@ -286,9 +310,7 @@ R63 được thêm để vá một lỗ hổng: trước đây, khi V_in sụt r
 - Vùng VDD khoảng 1,8–2,0 V nằm giữa ngưỡng POR/PDR của STM32F103 và mức 2,0 V tối thiểu của 74HC00.
 - Chân 5V của Blue Pill lấy nguồn từ `V_CTRL_5V` qua Schottky D20 (SS14), nên USB VBUS không cấp ngược vào `V_CTRL_5V`. Khi chỉ cắm USB, MCU vẫn chạy nhưng `V_CTRL_5V` = 0 và `POWER_GOOD` LOW, nên tải luôn OFF. Riêng chân 3,3 V của mạch nạp SWD vẫn có thể cấp ngược vào rail 3,3 V (mục 7).
 
-Kiểm chứng ưu tiên: (1) OCP đang giữ lỗi, sau đó rail 3,3 V sụt ngắn rồi hồi; (2) cấp nguồn lạnh với Vin lên nhanh và chậm; (3) Vin, 5 V sụt khi tải đang ON; (4) OVP ngắn khi các rail không sụt; (5) MCU reset khi đang giữ lỗi. Đo đồng thời `POWER_GOOD`, gate Q9, `MCU_ENABLE`, `SHUTDOWN_REQUEST` và `V_LOAD`.
-
-Kiểm chứng dự kiến gồm cấp nguồn với tốc độ tăng khác nhau, reset MCU khi đang có lỗi giữ, mất/cấp lại nguồn và thử điều kiện quá dòng ngay lúc khởi động. Theo dõi đồng thời enable, shutdown, trạng thái lỗi và đường công suất.
+Kiểm chứng theo thứ tự ưu tiên: (1) OCP đang giữ lỗi, sau đó rail 3,3 V sụt ngắn rồi hồi; (2) cấp nguồn lạnh với Vin lên nhanh và chậm; (3) Vin, 5 V sụt khi tải đang ON; (4) OVP ngắn khi các rail không sụt; (5) MCU reset khi đang giữ lỗi; (6) quá dòng ngay lúc khởi động. Đo đồng thời `POWER_GOOD`, gate Q9, `MCU_ENABLE`, `SHUTDOWN_REQUEST`, trạng thái lỗi và `V_LOAD`.
 
 ### 5.12. Interface analog giữa Sensing, HW_OCP và MCU
 
@@ -296,7 +318,7 @@ Kiểm chứng dự kiến gồm cấp nguồn với tốc độ tăng khác nha
 | --- | --- |
 | `V_IN_INFORMATION`, `V_LOAD_INFORMATION` | Hai ngõ analog tới ADC phục vụ MCU, tương ứng miền thông tin 0–20 V; đáp ứng sai số và timing tại mục 5.4, 5.7 và 5.8 |
 | `CURRENT_INFORMATION` | Ngõ analog chung từ Current Sensing tới ADC và HW_OCP; đáp ứng miền thông tin mục 5.1, sai số dòng và độ trễ đường bảo vệ |
-| Mức điện áp analog | Phải phù hợp miền đầu vào hữu dụng của ADC và comparator, có dự phòng sai số/nguồn; khoảng điện áp tín hiệu và hệ số quy đổi cụ thể TBD trong Hardware Design |
+| Mức điện áp analog | Phải phù hợp miền đầu vào hữu dụng của ADC và comparator, có dự phòng sai số/nguồn. Đã triển khai: điện áp ×7,6 (20 V ↔ 2,63 V), dòng 0,6 V/A (3 A ↔ 1,8 V), đều dưới toàn thang ADC 3,3 V; chi tiết tại mục 5.5 và 5.6 |
 | Ghép nối | Tải đầu vào, lọc/đệm và phân nhánh tín hiệu phải được tính trong ngân sách sai số và độ trễ; hoạt động lấy mẫu ADC không được làm mất khả năng bảo vệ độc lập |
 | Khi một khối chưa có nguồn | Tín hiệu còn điện không được gây hư hỏng hoặc cấp nguồn ngược ngoài giới hạn cho phép của các khối nhận |
 
@@ -311,11 +333,25 @@ Không yêu cầu một bộ ADC riêng cho mỗi kênh. Phương án ADC đư�
 | Xử lý và timing | Có tài nguyên xử lý, timer và bộ nhớ để thực hiện giám sát, cấu hình, trạng thái và UI, đồng thời đáp ứng ngắt phần mềm toàn đường ≤10 ms và cập nhật hiển thị ≤200 ms |
 | Điều khiển và trạng thái | Có ngõ ra MCU_ENABLE, CLEAR_FAULT_REQUEST và ngõ vào OVERCURRENT_FAULT_STATUS, tương thích logic 3,3 V tại mục 4 và 5.10; ngõ vào `POWER_GOOD_MCU` (PB14, chân chịu 5 V, qua R61 47 kΩ) có ngắt cạnh xuống theo mục 5.11 |
 | Reset | Trong reset, khởi tạo và khi chưa có nguồn hợp lệ, enable và clear phải được phần cứng đưa về trạng thái không hoạt động |
-| Nạp và debug | Có đầu nối hoặc điểm tiếp cận để nạp/debug MCU. Nếu dùng MCU STM32, ưu tiên SWD; chuẩn cuối cùng theo MCU được chọn |
+| Nạp và debug | Có đầu nối hoặc điểm tiếp cận để nạp/debug MCU. Đã triển khai: SWD qua header có sẵn trên module Blue Pill |
 | UART | Có khả năng phục vụ debug/kiểm thử/logging theo Design Specification; vận hành thông thường không phụ thuộc kết nối UART |
 | Nguồn | Miền nguồn và mức I/O phải tương thích các rail nội bộ; mọi dòng tiêu thụ của MCU/module và ngoại vi tích hợp phải nằm trong ngân sách mục 3 |
 
-Cơ chế sơ bộ là MCU có ADC, timer, GPIO và giao tiếp màn hình phù hợp. Với một ADC ghép kênh, phải kiểm tra thời gian chuyển kênh, thời gian xác lập và lệch thời điểm đo V_in/V_load. Tần số CPU, Flash/RAM, số chân, module hay MCU rời được lựa chọn trong Hardware Design theo nhu cầu thực tế. Giới hạn điện áp rail 3,3 V riêng lẻ chưa bảo đảm độ chính xác tham chiếu ADC.
+Với một ADC ghép kênh, phải kiểm tra thời gian chuyển kênh, thời gian xác lập và lệch thời điểm đo V_in/V_load. Giới hạn điện áp rail 3,3 V riêng lẻ chưa bảo đảm độ chính xác tham chiếu ADC.
+
+Đã triển khai: MCU STM32F103C8T6 trên module Blue Pill (A1), 72 MHz, 64 KB Flash, 20 KB RAM, ADC 12 bit. Một ADC quét cả ba kênh trong khoảng 84 µs mỗi 1 ms (Software Spec mục 3), nên lệch thời điểm V_in/V_load nhỏ hơn 0,1 ms. Bảng chân (đã đối chiếu netlist):
+
+| Chân | Net | Chức năng |
+| --- | --- | --- |
+| PA0, PA1, PA2 | `MCU_ADC_V_IN`, `MCU_ADC_V_LOAD`, `MCU_ADC_I_LOAD` | ADC1 kênh 0, 1, 2 |
+| PA3, PA4, PA5, PA6 | `BTN_ON_OFF`, `BTN_MENU_OK`, `BTN_UP`, `BTN_DOWN` | Nút, tích cực LOW (mục 5.14) |
+| PA8 | `MCU_ENABLE` | Ngõ ra, yêu cầu ON khi HIGH |
+| PB12 | `OVERCURRENT_FAULT_STATUS` | Ngõ vào, EXTI cạnh lên |
+| PB13 | `CLEAR_FAULT_REQUEST` | Ngõ ra, xóa latch khi HIGH |
+| PB14 | `POWER_GOOD_MCU` | Ngõ vào chịu 5 V, EXTI cạnh xuống |
+| PA9, PA10 | `UART_TX`, `UART_RX` | USART1, ra header J4 |
+| PB6, PB7 | `I2C1_SCL`, `I2C1_SDA` | I²C1 tới OLED J3, kéo lên R45/R46 4,7 kΩ |
+| PC13 | — | LED có sẵn trên module, nhịp hoạt động |
 
 Khi kết nối mạch nạp, UART hoặc nguồn USB của module, thiết kế phải kiểm soát đường cấp nguồn phụ và tương thích mức điện áp. Các kết nối này phải cho phép kiểm chứng mặc định OFF và dòng rò theo đúng điều kiện thử.
 
@@ -326,14 +362,15 @@ Khi kết nối mạch nạp, UART hoặc nguồn USB của module, thiết kế
 - Cơ chế sơ bộ là nút nhấn cơ kết hợp điện trở định mức nghỉ và xử lý dội phím. Phân chia chống dội bằng mạch/phần mềm, cực tính và giá trị linh kiện được xác định khi thiết kế.
 - Phần cứng phải cho phép phân biệt các thao tác được giao cho từng nút; một lần nhấn không được tạo nhiều lệnh do dội phím sau khi đã phối hợp với firmware.
 
+Đã triển khai: bốn nút SW1 ON/OFF, SW2 MENU/OK, SW3 UP, SW4 DOWN. Mỗi nút nối xuống GND, kéo lên rail 3,3 V bằng R41–R44 10 kΩ, nên nghỉ là HIGH và nhấn là LOW. Không có tụ chống dội; chống dội hoàn toàn bằng phần mềm. Cách gán thao tác theo Software Spec mục 8.1.
+
 Kiểm chứng bằng thử nhấn/giữ/thả, cấp nguồn khi đang giữ nút và kiểm tra phối hợp firmware. Lệnh phục hồi và lệnh ON vẫn là hai thao tác chức năng riêng theo chính sách đã xác nhận.
 
 ### 5.15. Display
 
 - Có khả năng trình bày V_in, V_load, I_load, trạng thái hệ thống, cảnh báo/nguyên nhân ngắt và các tham số đang chỉnh theo Design Specification và Product Requirements.
 - Giao tiếp và khả năng xử lý hiển thị phải hỗ trợ chu kỳ cập nhật ≤200 ms, đồng thời duy trì các yêu cầu giám sát và ngắt. Giá trị hiển thị phải dùng cùng định nghĩa đại lượng và đơn vị với phép đo.
-- Cơ chế sơ bộ là màn hình số kết nối MCU. Loại OLED/LCD, kích thước, độ phân giải và giao tiếp I²C/SPI hoặc loại phù hợp khác còn TBD.
-- Nguồn, mức logic, dòng tiêu thụ kể cả đèn nền và dòng khởi động phải được đưa vào ngân sách nguồn. Nếu module dùng nguồn 5 V, cần kiểm tra riêng mức giao tiếp với MCU; phương án chuyển mức được xác định khi cần.
+- Đã triển khai: module OLED 0,96" SSD1315 128×64, giao tiếp I²C, cắm vào đầu nối J3 (GND, 3,3 V, SCL, SDA), lấy nguồn rail 3,3 V của Blue Pill nên không cần chuyển mức. OLED không có đèn nền; dòng tiêu thụ thay đổi theo số điểm sáng và phải được đưa vào ngân sách LDO.
 
 Kiểm chứng bằng hiển thị các trạng thái và tham số cần thiết, đo chu kỳ cập nhật trong khi thực hiện giám sát/bảo vệ và kiểm tra tiêu thụ. Bố cục màn hình, menu và driver thuộc Software Specification và triển khai firmware.
 
@@ -394,19 +431,19 @@ Nguồn thử, tải đại diện cụ thể, thiết bị đo và môi trườ
 
 | Mục | Ảnh hưởng | Bước giải quyết |
 | --- | --- | --- |
-| Miền nguồn sự cố, ngược cực và xung đầu vào; ngưỡng/timing/phục hồi Input Protection | Khả năng bảo vệ nhánh chung, miền `V_protected`, định mức linh kiện và bảo vệ đo `V_in` | Hoàn thiện ràng buộc Input Protection phối hợp nguồn nội bộ và Sensing trước schematic. Miền quá áp kéo dài đã chốt ≤16,7 V (mục 2); biên độ và năng lượng xung còn mở |
-| Miền xung dương/âm, năng lượng, mức lặp lại và mức kẹp phía tải | Khả năng chịu đựng MOSFET, Output Sensing và tải | Xác định tải đại diện/miền hỗ trợ, hoàn thiện yêu cầu trước chọn mạch kẹp cuối cùng |
+| Miền nguồn sự cố, ngược cực và xung đầu vào; ngưỡng/timing/phục hồi Input Protection | Khả năng bảo vệ nhánh chung, miền `V_protected`, định mức linh kiện và bảo vệ đo `V_in` | Đã chốt ngưỡng OVP khoảng 16 V và miền quá áp kéo dài ≤16,7 V (mục 2). Còn mở: biên độ và năng lượng xung; xác nhận bằng đo trên mẫu thử |
+| Miền xung dương/âm, năng lượng, mức lặp lại và mức kẹp phía tải | Khả năng chịu đựng MOSFET, Output Sensing và tải | Schematic đã có D15, D16 tại `V_LOAD` (mục 4). Còn mở: xác định tải đại diện và miền xung để kiểm định mức |
 | Miền nhiệt độ và miền điện áp hai phía khi thử OFF | Điều kiện áp dụng điện trở dẫn, dòng rò và khả năng chặn ngược | Chốt điều kiện làm việc và thử trước hoàn tất đặc tả/định mức |
 | Biến động dòng nguồn nội bộ và dòng khởi động | Tụ, khả năng cấp dòng, đáp ứng quá độ và phối hợp bảo vệ | Hoàn thiện biên độ, tốc độ bước dòng và thời gian ổn định; các mốc 10 µs/1 ms vẫn là đề xuất |
 | Dòng sự cố lớn nhất và điều kiện lặp lại | Khả năng chịu dòng của shunt, MOSFET, đường đồng và phối hợp cầu chì | Xác định từ nguồn/tải và năng lượng sự cố trước khi hoàn tất định mức; ngưỡng ngắt ≤2,5 A không phải dòng sự cố lớn nhất |
-| Mức analog, tham chiếu ADC và phân bổ sai số dòng | Sai số đo, khoảng ngưỡng HW_OCP và khả năng hoạt động khi đầu vào vượt miền | Tính toán khi chọn Sensing/MCU, gồm sai số, common-mode, bão hòa và điều kiện chưa có nguồn; các đề xuất 0–3 V, ADC ≥12 bit và dung sai HW_OCP ±5% chưa được duyệt riêng |
+| Mức analog, tham chiếu ADC và phân bổ sai số dòng | Sai số đo, khoảng ngưỡng HW_OCP và khả năng hoạt động khi đầu vào vượt miền | Đã chốt mức analog và ADC 12 bit (mục 5.5, 5.6, 5.13). Còn mở: dung sai ngưỡng HW_OCP thực tế (đề xuất ±5% chưa được duyệt), phân bổ sai số dòng sau hiệu chuẩn, hành vi kẹp/bão hòa khi đầu vào vượt miền; xác nhận bằng đo trên mẫu thử |
 | Điều kiện đo timing và lệch thời điểm lấy mẫu điện áp | Khả năng kiểm chứng 100 µs/10 ms và V_drop khi biến động | Chốt tốc độ tăng dòng, mức vượt ngưỡng, tiêu chí ngắt thực tế và giới hạn lệch mẫu trong Hardware Design/Test Specification |
-| MCU, Display, Buttons và interface cụ thể | Nhu cầu chân, nguồn, dòng, mức logic và cơ chế báo sẵn sàng HW_OCP | Chọn MCU/module, màn hình, giao tiếp, số nút; hoàn thiện bảng chân, V_IH/V_IL/V_OH/V_OL, định mức tải tín hiệu và timing clear trước schematic cuối cùng |
-| Cơ chế nguồn và xử lý năng lượng tải | Khả năng đáp ứng ở biên 5 V, tự tiêu thụ, nhiệt và xung khi ngắt | Đánh giá buck-boost 5 V/LDO 3,3 V và phương án kẹp xung; các lựa chọn này vẫn là hướng khảo sát |
+| MCU, Display, Buttons và interface cụ thể | Nhu cầu chân, nguồn, dòng, mức logic và cơ chế báo sẵn sàng HW_OCP | Đã chốt MCU, màn hình, nút và bảng chân (mục 5.13–5.15); timing clear tại Software Spec mục 7. MCU và latch dùng chung rail 3,3 V (mục 5.11). Còn mở: đo mức logic và tải tín hiệu thực tế trên mẫu thử |
+| Cơ chế nguồn và xử lý năng lượng tải | Khả năng đáp ứng ở biên 5 V, tự tiêu thụ, nhiệt và xung khi ngắt | Đã chốt trong schematic: buck TPS54202 nối tiếp boost MT3608 cho 5 V, LDO trên Blue Pill cho 3,3 V (mục 3). Còn mở: hiệu suất ước khoảng 79% so với mục tiêu ≥85%, đo nhiệt và kẹp xung phía tải trên mẫu thử |
 | Nguồn phụ khi nạp/debug | D20 đã chặn USB VBUS cấp ngược vào `V_CTRL_5V`. Chân 3,3 V của mạch nạp SWD vẫn cấp ngược được vào rail 3,3 V (gồm cả latch U7) | Không nối chân 3,3 V của ST-Link khi đang cấp Vin. Đo trên mẫu thử: ngưỡng 5V_UV thực tế, sụt áp D20 và rail 3,3 V ở biên |
 | Quá áp >16,7 V kéo dài làm hỏng D19 | D19 là linh kiện hy sinh; F1 chỉ đứt nếu nguồn cấp đủ dòng; có rủi ro quá nhiệt cục bộ | Ghi vào hướng dẫn sử dụng: chỉ dùng nguồn ≤15 V. Test Spec: thử xung kẹp trước Q1/Q2, và thử quá áp kéo dài chỉ với nguồn giới hạn dòng có kiểm soát, có giám sát nhiệt, coi là phép thử phá hủy. Muốn chịu 24 V thì phải xem lại miền sự cố |
 | Mô hình nguồn/tải, thiết bị đo và điều kiện thử | Khả năng tính toán, mô phỏng và kiểm chứng các mục tiêu | Bổ sung khi xác định phương án thử; dùng làm đầu vào Test Specification |
 
-Các ngưỡng cấu hình phần mềm tiếp tục theo Product Requirements và Design Specification. Thông số linh kiện, giá trị mạch, topology chi tiết và tính toán triển khai được hoàn thiện trong Hardware Design, có đối chiếu các yêu cầu và hướng đã duyệt ở trên.
+Các ngưỡng cấu hình phần mềm tiếp tục theo Product Requirements và Design Specification. Thông số linh kiện, giá trị mạch và topology chi tiết nằm trong schematic tại `hardware/`, có đối chiếu các yêu cầu và hướng đã duyệt ở trên.
 
-Bản HW Spec sơ bộ đã bao phủ các khối và giao diện của kiến trúc. Những TBD về miền sự cố, điều kiện áp dụng và điều kiện thử phải được giải quyết trước khi chốt định mức và schematic để chế tạo. Các mục tiêu hiệu năng cần có kết quả đánh giá khả thi khi thiết kế và bằng chứng kiểm chứng trên mẫu thử.
+Bản HW Spec đã bao phủ các khối và giao diện của kiến trúc. Schematic rev 1.0 đã được xuất file sản xuất khi các TBD về miền sự cố, điều kiện áp dụng và điều kiện thử ở trên vẫn còn mở; chúng được giải quyết bằng đo trên mẫu thử, và kết quả có thể dẫn tới sửa đổi ở revision sau. Các mục tiêu hiệu năng cần có kết quả đánh giá khả thi khi thiết kế và bằng chứng kiểm chứng trên mẫu thử.

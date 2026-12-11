@@ -1,5 +1,7 @@
 # MCU–HW_OCP interface review — 2026-11-23
 
+> **Superseded (noted 2026-12-09).** The U8/U9 buffered interface described here was later removed: the HW_OCP latch U7 now shares the Blue Pill 3.3 V rail with the MCU, and the signals connect directly (Hardware Specification section 5.11). The netlist exported 2026-12-08 has no U8/U9. The record below is kept unchanged as history.
+
 ## Scope and saved change
 
 The two logic signals originally connected Blue Pill and U7 directly despite their separate 3.3 V supplies. This batch inserts a buffered interface. MCU pins, active-HIGH meanings, the NAND latch equations and the direct hardware shutdown path remain unchanged.
