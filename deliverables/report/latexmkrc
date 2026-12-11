@@ -1,0 +1,3 @@
+# latexmk: dùng XeLaTeX, đưa file phụ và PDF vào build/ (đã được .gitignore bỏ qua)
+$pdf_mode = 5;
+$out_dir = 'build';

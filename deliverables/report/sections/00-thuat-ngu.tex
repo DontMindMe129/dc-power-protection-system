@@ -1,0 +1,38 @@
+% Bảng ký hiệu và thuật ngữ. Quy ước: tên khối giữ tiếng Anh như trên sơ đồ;
+% đại lượng dùng macro \Vin, \Vload...; tên net/tín hiệu dùng \net{...}.
+\chapter*{Ký hiệu và thuật ngữ}
+\addcontentsline{toc}{chapter}{Ký hiệu và thuật ngữ}
+\markboth{Ký hiệu và thuật ngữ}{}
+
+\section*{Đại lượng điện}
+\noindent
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Ký hiệu & Ý nghĩa\\
+\midrule
+\Vin    & Điện áp tại đầu nối nguồn vào của PCB, trước Input Protection\\
+\Vprot  & Điện áp sau Input Protection, trước điểm chia sang nhánh điều khiển và nhánh tải\\
+\Vload  & Điện áp tại đầu nối tải ra của PCB, sau Power Switch\\
+\Iload  & Dòng trên nhánh tải, không gồm dòng tự tiêu thụ của thiết bị\\
+\Vdrop  & Sụt áp toàn đường công suất, $\Vdrop = \Vin - \Vload$, chỉ xét khi đầu ra bật\\
+\bottomrule
+\end{tabularx}
+
+\section*{Chữ viết tắt}
+\noindent
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Viết tắt & Ý nghĩa\\
+\midrule
+ADC     & Bộ chuyển đổi tương tự -- số (Analog-to-Digital Converter)\\
+FR      & Yêu cầu chức năng (Functional Requirement)\\
+HW\_OCP & Bảo vệ quá dòng bằng phần cứng (Hardware Overcurrent Protection)\\
+ISR     & Chương trình phục vụ ngắt (Interrupt Service Routine)\\
+MCU     & Vi điều khiển (Microcontroller Unit)\\
+OVP     & Bảo vệ quá áp (Overvoltage Protection)\\
+PR      & Yêu cầu sản phẩm (Product Requirement)\\
+RTOS    & Hệ điều hành thời gian thực (Real-Time Operating System)\\
+TS      & Phép thử trong đặc tả kiểm thử (Test Specification)\\
+UC      & Trường hợp sử dụng (Use Case)\\
+\bottomrule
+\end{tabularx}

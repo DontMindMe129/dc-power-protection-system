@@ -1,0 +1,48 @@
+% Trang bìa theo mẫu của trường: khung đôi, logo BK, ngày tháng nằm ngoài khung.
+% Khung được đặt đối xứng quanh vùng chữ (lề trái 3 cm, lề phải 2 cm).
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \coordinate (TL) at ($(current page.north west)+(2.3cm,-1.8cm)$);
+  \coordinate (BR) at ($(current page.south east)+(-1.3cm,3.0cm)$);
+  \draw[line width=2.2pt] (TL) rectangle (BR);
+  \draw[line width=0.6pt] ($(TL)+(0.18cm,-0.18cm)$) rectangle ($(BR)+(-0.18cm,0.18cm)$);
+  \node[font=\normalsize] at ($(current page.south west)+(11cm,2.2cm)$) {TP. HỒ CHÍ MINH, 12/2026};
+\end{tikzpicture}
+
+\begin{center}
+\setstretch{1.15}
+\vspace*{-0.6cm}
+{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\
+TRƯỜNG ĐẠI HỌC BÁCH KHOA\\
+\canbosung{TÊN KHOA}}\\[2pt]
+\rule[0.6ex]{3cm}{0.5pt}\;\raisebox{0.2ex}{\small*}\;\rule[0.6ex]{3cm}{0.5pt}
+
+\vspace{2.2cm}
+\includegraphics[width=4.2cm]{logo-bk}
+
+\vspace{2.2cm}
+{\large BÀI TẬP LỚN HỌC PHẦN THIẾT KẾ HỆ THỐNG NHÚNG}
+
+\vspace{1.6cm}
+{\LARGE\bfseries HỆ THỐNG GIÁM SÁT VÀ BẢO VỆ\\[4pt] ĐƯỜNG NGUỒN DC}
+
+\vspace{0.4cm}
+{\large\bfseries DC POWER PATH MONITORING AND PROTECTION SYSTEM}
+\end{center}
+
+\vfill
+\hspace*{4.2cm}%
+\begin{minipage}{10cm}
+\setstretch{1.25}
+\begin{tabular}{@{}ll@{}}
+LỚP: & L01 --- NHÓM 18 --- HK 261\\
+GVHD: & NGUYỄN TRUNG HIẾU\\
+SVTH: & NGUYỄN TUẤN MINH (2412108)\\
+      & NGUYỄN QUANG KHẢI (2411556)\\
+      & TRẦN HOÀNG GIA HƯNG (2633019)
+\end{tabular}
+\end{minipage}
+\vspace*{1.2cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
