@@ -122,7 +122,7 @@ Tên chuẩn trong bảng dưới đây dùng để mô tả interface; các nh�
 | `POWER_GOOD` | Khối giám sát nguồn (Hardware Specification mục 5.11) | Power Switch | LOW khi nguồn của đường bảo vệ không hợp lệ (thấp áp V_in, thấp áp 5 V hoặc quá áp); cắt tải trực tiếp, không qua firmware |
 | `POWER_GOOD_MCU` | Khối giám sát nguồn | MCU | Bản sao của `POWER_GOOD` cho MCU; cạnh xuống báo sự cố nguồn để firmware giữ OFF |
 
-Khối giám sát nguồn và hai tín hiệu `POWER_GOOD` được bổ sung khi thiết kế phần cứng, chưa có trên block diagram v0.1.
+Khối giám sát nguồn (Power Supervisor) và hai tín hiệu `POWER_GOOD` được bổ sung khi thiết kế phần cứng và đã có trên block diagram.
 
 ## 5. Các tình huống bất thường về điện
 
