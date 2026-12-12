@@ -51,6 +51,14 @@ static void step_init(sm_t *sm, const sm_in_t *in, sm_out_t *out)
 {
     sm->phase_ms += in->dt_ms;
 
+    /* not ready yet: say why instead of dropping the command (FR-02) */
+    if (in->cmd_on) {
+        set_result(sm, RES_ON_REJECTED_STATE);
+    }
+    if (in->cmd_recover) {
+        set_result(sm, RES_RECOVER_REJECTED_STATE);
+    }
+
     if (in->clock_event) {
         enter_fault(sm, FAULT_CLOCK);
         return;

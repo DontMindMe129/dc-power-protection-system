@@ -156,13 +156,24 @@ static void on_outside_ready_not_stored(void)
     sm_in_t in;
     sm_out_t out;
 
-    /* during INITIALIZING: reaching READY later must not turn the output on */
+    /* during INITIALIZING: rejected with a reason (FR-02), and reaching
+     * READY later must not turn the output on */
     sm_init(&sm);
     in = healthy();
     in.vin_allows_on = false;
     in.cmd_on = true;
+    const uint32_t seq = sm.result_seq;
     out = sm_step(&sm, &in);
     CHECK(sm.state == ST_INITIALIZING);
+    CHECK(sm.last_result == RES_ON_REJECTED_STATE);
+    CHECK(sm.result_seq == seq + 1u);
+    CHECK(!out.enable);
+    in = healthy();
+    in.vin_allows_on = false;
+    in.cmd_recover = true;
+    out = sm_step(&sm, &in);
+    CHECK(sm.state == ST_INITIALIZING);
+    CHECK(sm.last_result == RES_RECOVER_REJECTED_STATE);
     CHECK(!out.enable);
     in = healthy();
     out = sm_step(&sm, &in);
