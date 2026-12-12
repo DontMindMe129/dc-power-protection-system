@@ -2,46 +2,21 @@
 \chapter{Kiểm chứng}
 \label{chap:kiem-chung}
 
-Chương này trả lời câu hỏi thiết kế ở Chương~\ref{chap:phan-cung} và Chương~\ref{chap:firmware} đã được chứng minh tới đâu. Tại thời điểm viết báo cáo, mạch chưa được chế tạo, nên bằng chứng hiện có gồm tính toán, mô phỏng mạch tương tự và kiểm thử logic firmware trên máy tính. Các phép đo trên mẫu thử đã được lập kế hoạch đầy đủ trong đặc tả kiểm thử nhưng chưa thực hiện; chúng được trình bày ở Mục~\ref{sec:ke-hoach-thu}.
+Mạch chưa được chế tạo, nên bằng chứng hiện có gồm tính toán, mô phỏng mạch tương tự bằng ngspice và kiểm thử logic firmware trên máy tính. Các phép đo trên mẫu thử đã được lập kế hoạch nhưng chưa thực hiện (Mục~\ref{sec:ke-hoach-thu}).
 
 \section{Phương pháp kiểm chứng}
 \label{sec:pp-kiem-chung}
 
-Mỗi yêu cầu được kiểm chứng bằng một hoặc nhiều phương pháp trong Bảng~\ref{tab:pp-kiem-chung}. Mỗi phương pháp chỉ cho phép kết luận trong phạm vi của nó: mô phỏng chỉ đúng trong giới hạn của mô hình, kiểm thử logic không nói gì về ADC hay thời gian thực, và một phép thử tiêm tín hiệu tại comparator chỉ kết luận cho phần mạch phía sau điểm tiêm.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Các phương pháp kiểm chứng}
-  \label{tab:pp-kiem-chung}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}X>{\raggedright\arraybackslash}p{2.6cm}@{}}
-    \toprule
-    Phương pháp & Phạm vi kết luận & Hiện trạng \\
-    \midrule
-    Rà tài liệu và tính toán & Đối chiếu linh kiện, định mức, ngân sách và cấu hình với yêu cầu & Đã làm (Chương~\ref{chap:phan-cung}, \ref{chap:firmware}) \\
-    Mô phỏng ngspice & Hành vi quá độ của mạch tương tự trong giới hạn mô hình linh kiện & Đã làm (Mục~\ref{sec:ngspice}) \\
-    Kiểm thử logic trên máy tính & Quy đổi, giám sát, cấu hình, máy trạng thái, nút và menu với dữ liệu giả lập; không gồm ADC, GPIO, timing thực & Đã làm (Mục~\ref{sec:host-test-kc}) \\
-    Đo từng khối & Đặc tính thực tế của từng khối phần cứng và giao tiếp với MCU & Chưa làm \\
-    Đo tích hợp & Toàn đường từ đại lượng vật lý tới phản ứng đầu ra, cùng tương tác phần cứng, firmware và giao diện & Chưa làm \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-Đặc tả kiểm thử chia các phép thử thành ba nhóm theo mã: TS-HW-01 đến 10 cho từng khối phần cứng, TS-SW-01 đến 11 cho logic firmware, TS-IN-01 đến 08 cho tích hợp và hiệu năng. Một vài quy ước chung được áp dụng cho mọi phép thử:
-\begin{itemize}
-  \item thời gian ngắt toàn đường được đo với mốc bắt đầu là đại lượng vật lý theo đúng định nghĩa của yêu cầu (ví dụ thời điểm dòng tải vượt ngưỡng), không lấy thời điểm firmware phát hiện; mốc kết thúc là lúc đường cấp điện thực sự bị ngắt, không lấy lúc \Vload{} về 0 vì tải có thể còn năng lượng;
-  \item trước mọi phép thử định lượng phải xác định độ không bảo đảm của hệ đo; nếu hệ đo không đủ chính xác để phân biệt với giới hạn thì ghi ``chưa đủ cơ sở kết luận'' thay vì ``đạt'';
-  \item mỗi phép thử có một trong ba kết luận: đạt, không đạt, hoặc chưa đủ cơ sở kết luận; biến thể chưa chạy ghi là chưa thực hiện.
-\end{itemize}
+Đặc tả kiểm thử~\cite{ts} có 29 phép thử, chia ba nhóm: TS-HW-01 đến 10 cho từng khối phần cứng, TS-SW-01 đến 11 cho logic firmware, TS-IN-01 đến 08 cho tích hợp và hiệu năng (danh sách ở Phụ lục~\ref{app:test-cases}). Mỗi phép thử kết luận đạt, không đạt, hoặc chưa đủ cơ sở kết luận khi thiết bị đo không đủ chính xác. Thời gian ngắt được đo từ lúc đại lượng vật lý vượt ngưỡng đến lúc tải thực sự mất điện, không lấy thời điểm firmware phát hiện.
 
 \section{Đối chiếu yêu cầu và phép thử}
 \label{sec:truy-vet}
 
-Bảng~\ref{tab:truy-vet} nối mỗi nhóm yêu cầu của Chương~\ref{chap:yeu-cau} với các phép thử sẽ chứng minh nó, và ghi bằng chứng đã có đến thời điểm này. Mọi yêu cầu đều có ít nhất một phép thử trên mẫu thử; cột cuối chỉ là bằng chứng ở mức thiết kế, chưa phải kết luận đạt.
+Bảng~\ref{tab:truy-vet} nối mỗi nhóm yêu cầu với các phép thử sẽ chứng minh nó và bằng chứng đã có. Mọi yêu cầu đều có ít nhất một phép thử trên mẫu thử; cột cuối mới là bằng chứng ở mức thiết kế.
 
 \begingroup
 \small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{8.4cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.1cm}@{}}
   \caption{Đối chiếu yêu cầu, phép thử và bằng chứng hiện có}
   \label{tab:truy-vet} \\
   \toprule
@@ -54,22 +29,22 @@ Bảng~\ref{tab:truy-vet} nối mỗi nhóm yêu cầu của Chương~\ref{chap:
   \endhead
   \bottomrule
   \endfoot
-  \req{PR-IO-01}--04 & TS-HW-01; TS-SW-01, 02, 10; TS-IN-01, 05 & Thiết kế giao tiếp (Bảng~\ref{tab:giao-tiep}, \ref{tab:gan-chan}) \\
-  \req{FR-01} & TS-SW-01; TS-IN-07 & Kiểm thử logic cấu hình (một phần); kiểm thử chỉ cho đổi cấu hình ở READY và FAULT \\
-  \req{FR-02} & TS-SW-02, 06, 10, 11; TS-HW-06 & Kiểm thử logic phân xử ON/OFF; phép phân xử phần cứng~\eqref{eq:phan-xu} \\
-  \req{FR-03}, 04; \req{PR-PERF-04}, 05 & TS-HW-04; TS-IN-05 & Tính toán chia áp và ngân sách sai số (Mục~\ref{sec:voltage-sensing}); kiểm thử logic quy đổi \\
-  \req{FR-05}; \req{PR-PERF-06} & TS-HW-05; TS-IN-05 & Tính toán chuỗi đo dòng (Mục~\ref{sec:current-sensing}); kiểm thử logic quy đổi \\
-  \req{FR-06}; \req{PR-PERF-08} & TS-SW-10; TS-IN-05 & Kiểm thử logic menu và định dạng; chu kỳ vẽ 100 ms theo thiết kế \\
-  \req{FR-07}, 08 & TS-SW-03, 05, 06; TS-IN-01, 07 & Kiểm thử logic giám sát: ngưỡng, bộ đếm, trễ, nhiều nguyên nhân \\
+  \req{PR-IO-01}--04 & TS-HW-01; TS-SW-01, 02, 10; TS-IN-01, 05 & Thiết kế giao tiếp, gán chân \\
+  \req{FR-01} & TS-SW-01; TS-IN-07 & Kiểm thử logic cấu hình \\
+  \req{FR-02} & TS-SW-02, 06, 10, 11; TS-HW-06 & Kiểm thử logic phân xử ON/OFF \\
+  \req{FR-03}, 04; \req{PR-PERF-04}, 05 & TS-HW-04; TS-IN-05 & Tính toán cầu chia; kiểm thử logic quy đổi \\
+  \req{FR-05}; \req{PR-PERF-06} & TS-HW-05; TS-IN-05 & Tính toán chuỗi đo dòng; kiểm thử logic quy đổi \\
+  \req{FR-06}; \req{PR-PERF-08} & TS-SW-10; TS-IN-05 & Kiểm thử logic menu; chu kỳ vẽ 100 ms \\
+  \req{FR-07}, 08 & TS-SW-03, 05, 06; TS-IN-01, 07 & Kiểm thử logic giám sát \\
   \req{FR-09}, 10 & TS-SW-04, 06, 08, 09; TS-HW-08, 09; TS-IN-03, 04 & Kiểm thử logic ngắt và giữ lỗi; tính toán ngưỡng HW\_OCP \\
-  \req{FR-11} & TS-SW-07; TS-HW-08 & Kiểm thử logic phục hồi, kể cả xóa mạch chốt thất bại \\
-  \req{PR-PERF-01}--03 & TS-IN-01, 07 & Miền cấu hình giới hạn dòng và thời gian (Bảng~\ref{tab:mien-cau-hinh}) \\
-  \req{PR-PERF-07} & TS-HW-04; TS-SW-05 & Kiểm thử logic \Vdrop, kể cả khoảng che 20 ms \\
-  \req{PR-PERF-09}, 10 & TS-HW-09; TS-IN-03 & Tính toán ngưỡng xấu nhất 2,13--2,39 A; mô phỏng thời gian ngắt Power Switch \qty{5,4}{\micro\second} \\
-  \req{PR-PERF-11} & TS-SW-03, 04, 05; TS-IN-04 & Ước lượng phần firmware khoảng 6 ms (Bảng~\ref{tab:ngan-sach-sw}); kiểm thử logic xác nhận hai lượt \\
-  \req{PR-PERF-12}, 13 & TS-IN-02 & Ngân sách sụt áp theo khối (Bảng~\ref{tab:ngan-sach}) \\
-  \req{PR-PWR-01}--03 & TS-HW-02, 03, 06; TS-SW-08; TS-IN-06 & Thiết kế nguồn nội bộ và Power Supervisor; mô phỏng ngắt quá áp \\
-  \req{PR-PWR-04} & TS-IN-06 & Ước tính khoảng 1,99 W khi dùng hết ngân sách dòng 5 V, sát giới hạn 2 W; là rủi ro cần đo sớm \\
+  \req{FR-11} & TS-SW-07; TS-HW-08 & Kiểm thử logic phục hồi \\
+  \req{PR-PERF-01}--03 & TS-IN-01, 07 & Miền cấu hình (Bảng~\ref{tab:mien-cau-hinh}) \\
+  \req{PR-PERF-07} & TS-HW-04; TS-SW-05 & Kiểm thử logic \Vdrop \\
+  \req{PR-PERF-09}, 10 & TS-HW-09; TS-IN-03 & Ngưỡng tính toán 2,13--2,39 A; mô phỏng ngắt \qty{5,4}{\micro\second} \\
+  \req{PR-PERF-11} & TS-SW-03, 04, 05; TS-IN-04 & Ước lượng firmware 6 ms (Bảng~\ref{tab:ngan-sach-sw}) \\
+  \req{PR-PERF-12}, 13 & TS-IN-02 & Ngân sách sụt áp (Bảng~\ref{tab:ngan-sach}) \\
+  \req{PR-PWR-01}--03 & TS-HW-02, 03, 06; TS-SW-08; TS-IN-06 & Thiết kế nguồn và Power Supervisor; mô phỏng quá áp \\
+  \req{PR-PWR-04} & TS-IN-06 & Ước tính tối đa 1,99 W, sát giới hạn; cần đo sớm \\
   \req{PR-COST-01}, 02; \req{PR-PHY-01}--04; \req{PR-INST-01}--05 & TS-IN-08 & PCB $100 \times 95$ mm theo layout; chi phí: \canbosung{tổng chi phí thực tế} \\
 \end{longtable}
 \endgroup
@@ -77,32 +52,12 @@ Bảng~\ref{tab:truy-vet} nối mỗi nhóm yêu cầu của Chương~\ref{chap:
 \section{Mô phỏng mạch tương tự bằng ngspice}
 \label{sec:ngspice}
 
-Nhóm dùng ngspice, bộ mô phỏng đi kèm KiCad, để kiểm tra các chỗ tính tay không đủ tin cậy: hành vi quá độ của MOSFET khi đóng ngắt, dòng nạp tụ tải và năng lượng diode TVS phải hấp thụ. Thư viện \texttt{ngspice.dll} của KiCad được gọi trực tiếp từ Python, nên mỗi mô phỏng là một script có thể chạy lại và quét nhiều trường hợp; các script và kết quả nằm trong thư mục \texttt{verification/simulations} của dự án. Bảng~\ref{tab:mo-phong} tóm tắt ba mô phỏng và quyết định thiết kế rút ra từ mỗi cái.
-
-\begingroup
-\small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{6.5cm}@{}}
-  \caption{Các mô phỏng ngspice}
-  \label{tab:mo-phong} \\
-  \toprule
-  Mô phỏng & Kịch bản & Kết quả và quyết định \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Mô phỏng & Kịch bản & Kết quả và quyết định \\
-  \midrule
-  \endhead
-  \bottomrule
-  \endfoot
-  Ngắt quá áp (R3) & \Vin{} nhảy từ 15 V lên 24 V khi đang chạy, nguồn có điện trở trong \qty{0,2}{\ohm}; so sánh R3 = \qty{100}{\kilo\ohm} và \qty{10}{\kilo\ohm} & \Vprot{} đỉnh 21,5 V ở cả hai trường hợp. D1 dẫn \qty{607}{\micro\second}, hấp thụ khoảng 144 mJ với \qty{100}{\kilo\ohm}; còn \qty{78}{\micro\second} và khoảng 18 mJ với \qty{10}{\kilo\ohm}. Chọn R3 = \qty{10}{\kilo\ohm} \\
-  \addlinespace
-  Kẹp B-E của Q6 & Bật tải 1 A song song tụ \qty{100}{\micro\farad} và \qty{220}{\micro\farad} ở 5, 12, 15 V; ngắt tải; so sánh mạch lái trước và sau khi thêm D14, D21, R47 & Trước khi sửa: $V_{EB}$ của Q6 lên 7,8--8,2 V, vượt giới hạn 6 V, dòng nạp tụ vọt tới 13,7 A (12 V) và 38,7 A (15 V). Sau khi sửa: $V_{EB} \le 0{,}71$ V, dòng nạp 1,35 A (12 V) và 1,48 A (15 V) với \qty{100}{\micro\farad}. Thời gian ngắt 1,5--\qty{5,4}{\micro\second} (5--15 V) \\
-  \addlinespace
-  Dòng nạp tụ tải & Quét 81 trường hợp: \Vin{} 5/12/15 V, điện trở nguồn 0,05/0,2/\qty{0,5}{\ohm}, tụ tải 0--\qty{470}{\micro\farad}, tải 1 A; có mô hình đáp ứng của INA180 để xét HW\_OCP có tác động không & Mạch đóng nhanh ban đầu: HW\_OCP tác động từ tụ \qty{4,7}{\micro\farad}, dòng đỉnh 9--76 A. Mạch đóng chậm: đạt tới \qty{220}{\micro\farad}; \qty{470}{\micro\farad} làm HW\_OCP tác động ở 12 V và 15 V (Bảng~\ref{tab:inrush-quet}). Đề xuất giới hạn tụ tải \qty{100}{\micro\farad} \\
-\end{longtable}
-\endgroup
-
-Bảng~\ref{tab:inrush-quet} là kết quả quét dòng nạp tụ với điện trở nguồn \qty{0,2}{\ohm}. Với điện trở nguồn 0,05 và \qty{0,5}{\ohm}, dòng đỉnh của mạch đóng chậm lệch không quá khoảng 0,25 A và các trường hợp HW\_OCP tác động không đổi. Mạch đóng chậm trong lần quét này đã có R25, R24, C19 nhưng chưa có D14, D21 và R47 của lần sửa sau; ở các điểm trùng với mô phỏng kẹp B-E (12--15 V, 100--\qty{220}{\micro\farad}), dòng đỉnh của hai script lệch nhau dưới khoảng 0,1 A.
+Nhóm dùng ngspice, bộ mô phỏng đi kèm KiCad, cho những chỗ tính tay không đủ tin cậy. Ba mô phỏng đã dẫn tới thay đổi thiết kế:
+\begin{itemize}
+  \item \textbf{Ngắt quá áp:} \Vin{} nhảy từ 15 V lên 24 V khi đang chạy. Giảm R3 từ \qty{100}{\kilo\ohm} xuống \qty{10}{\kilo\ohm} làm năng lượng diode TVS D1 phải hấp thụ giảm từ khoảng 144 mJ xuống 18 mJ.
+  \item \textbf{Kẹp B-E của Q6:} khi chưa có diode D14, transistor Q6 bị đánh thủng lúc đóng tải và dòng nạp tụ \qty{100}{\micro\farad} vọt tới 38,7 A ở 15 V. Thêm D14, D21, R47 thì dòng nạp còn 1,48 A; thời gian ngắt 1,5--\qty{5,4}{\micro\second}.
+  \item \textbf{Dòng nạp tụ tải:} quét 81 trường hợp (\Vin, điện trở nguồn, tụ tải). Bảng~\ref{tab:inrush-quet} cho thấy làm chậm tốc độ đóng là bắt buộc: không có nó, gần như mọi tải có tụ đều làm HW\_OCP ngắt ngay khi bật.
+\end{itemize}
 
 \begin{table}[htbp]
   \centering
@@ -126,9 +81,7 @@ Bảng~\ref{tab:inrush-quet} là kết quả quét dòng nạp tụ với điệ
   \end{tabular}
 \end{table}
 
-Kết quả cho thấy làm chậm tốc độ đóng là bắt buộc: không có nó, gần như mọi tải có tụ đầu vào đều làm HW\_OCP ngắt ngay khi bật. Với mạch rev 1.0, tụ \qty{220}{\micro\farad} ở 15 V cho dòng đỉnh khoảng 2,0 A, sát ngưỡng HW\_OCP thấp nhất 2,13 A trong trường hợp xấu nhất. Vì vậy nhóm đề xuất giới hạn tụ đầu vào của tải là \qty{100}{\micro\farad} khi kèm 1 A dòng tải; đề xuất này chưa được đưa vào Product Requirements.
-
-\paragraph{Giới hạn của mô hình.} MOSFET AOD4185 và AO4435 dùng mô hình VDMOS gần đúng dựng từ datasheet, không phải mô hình của nhà sản xuất. Comparator LM393 được mô hình bằng công tắc lý tưởng có trễ khoảng \qty{1}{\micro\second}; INA180 bằng một cực 150 kHz và giới hạn tốc độ thay đổi 2 V/µs. Mô phỏng không có ký sinh của PCB, dây nối và nguồn thật; nguồn được mô hình bằng điện trở trong và điện cảm \qty{1}{\micro\henry}. Các kết quả trên là bằng chứng thiết kế để chọn giá trị linh kiện, không thay cho phép đo TS-HW-01, TS-HW-07 và TS-IN-07 trên mẫu thử.
+Với mạch hiện tại, tụ \qty{220}{\micro\farad} ở 15 V cho dòng đỉnh khoảng 2,0 A, sát ngưỡng HW\_OCP thấp nhất 2,13 A. Vì vậy nhóm đề xuất giới hạn tụ đầu vào của tải là \qty{100}{\micro\farad}; đề xuất này chưa được đưa vào Product Requirements. Mô hình MOSFET dựng gần đúng từ datasheet và không có ký sinh của PCB, nên kết quả chỉ dùng để chọn linh kiện, không thay cho phép đo trên mẫu thử.
 
 \section{Mô phỏng hệ thống bằng Proteus}
 \label{sec:proteus}
@@ -137,49 +90,21 @@ Kết quả cho thấy làm chậm tốc độ đóng là bắt buộc: không c
 \section{Kiểm thử logic firmware trên máy tính}
 \label{sec:host-test-kc}
 
-Cách tổ chức và các kịch bản kiểm thử đã được trình bày ở Mục~\ref{sec:host-test}. Bảng~\ref{tab:host-test} đối chiếu từng chương trình kiểm thử với nhóm phép thử TS-SW mà nó cung cấp bằng chứng. Cả 7 chương trình đạt ở lần chạy gần nhất. Kiểm thử chạy được bằng hai lệnh CMake và CTest trên máy tính, nên được chạy lại sau mỗi lần sửa firmware.
-
-\begingroup
-\small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{9.5cm}@{}}
-  \caption{Kiểm thử logic và nhóm phép thử tương ứng}
-  \label{tab:host-test} \\
-  \toprule
-  Chương trình & Phép thử & Mức bao phủ \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Chương trình & Phép thử & Mức bao phủ \\
-  \midrule
-  \endhead
-  \bottomrule
-  \endfoot
-  \net{test_config} & TS-SW-01 & Một phần: ba profile hợp lệ và một số bộ sai; chưa thử từng quy tắc ở Bảng~\ref{tab:mien-cau-hinh} tại cả hai phía biên \\
-  \net{test_monitor} & TS-SW-03, 04, 05, 09 & Ngưỡng và so sánh tại biên, xác nhận hai lượt, bộ đếm thời gian trước và đúng hạn, trễ, bộ đếm chỉ chạy khi ON, khoảng che \Vdrop{} 20 ms, dữ liệu không hợp lệ, nhiều nguyên nhân \\
-  \net{test_state_machine} & TS-SW-02, 06, 07, 11 & 12 kịch bản: khởi động, bảng HW\_OCP lúc khởi động, phân xử lệnh, phục hồi HW\_OCP, đổi cấu hình theo trạng thái. Chưa có reset ở từng trạng thái (TS-SW-08) và chưa đi hết mọi nhánh của bảng chuyển trạng thái \\
-  \net{test_measure} & TS-SW-09; hỗ trợ TS-HW-04, 05 & Quy đổi, bù VREFINT, tiêu chí dữ liệu không hợp lệ, hiệu chuẩn, trung bình 4 mẫu. Sai số thực phải đo trên board \\
-  \net{test_debounce}, \net{test_ui_menu}, \net{test_fmt} & TS-SW-10 & Chống dội, nhấn dài, lặp phím, khóa nút lúc khởi động; menu, Apply, Cancel; vừa khung $8 \times 21$ ký tự \\
-\end{longtable}
-\endgroup
-
-Kiểm thử logic cũng đã phát hiện hai điểm lệch so với đặc tả, được ghi ở Mục~\ref{sec:host-test}. Điểm vi phạm \req{FR-02} (lệnh ON lúc khởi động không được báo lý do) đã được sửa trong firmware; điểm còn lại giữ đầu ra tắt nên không ảnh hưởng an toàn, và nhóm để nguyên.
+Bảy chương trình kiểm thử ở Mục~\ref{sec:host-test} cung cấp bằng chứng cho nhóm phép thử TS-SW: cấu hình (TS-SW-01), giám sát (TS-SW-03, 04, 05, 09), máy trạng thái (TS-SW-02, 06, 07, 11), quy đổi số đo (TS-SW-09), nút và menu (TS-SW-10). Cả 7 chương trình đạt ở lần chạy gần nhất và được chạy lại sau mỗi lần sửa firmware. Phần chưa bao phủ: reset ở từng trạng thái (TS-SW-08) và kiểm tra từng quy tắc cấu hình tại biên.
 
 \section{Kế hoạch kiểm thử trên mẫu thử}
 \label{sec:ke-hoach-thu}
 
-\paragraph{Thiết bị.} Bàn thử cần: nguồn DC chỉnh được trong 5--15 V có giới hạn dòng; tải điện trở công suất chỉnh được, tải RC và quạt cho các profile; đồng hồ vạn năng có độ chính xác đã biết trên thang dùng; oscilloscope và đầu đo dòng để đo thời gian ngắt; mạch nạp ST-Link và cổng UART. Model cụ thể của từng thiết bị chưa được chốt; khi chốt phải kiểm tra thiết bị đủ chính xác cho phép thử tương ứng, ví dụ đo sai số $\pm 50$ mV cần thiết bị tham chiếu có sai số nhỏ hơn nhiều.
-
-\paragraph{Thứ tự thực hiện.} Các phép thử phụ thuộc nhau, nên nhóm dự kiến làm theo thứ tự sau:
+Thiết bị cần có: nguồn DC 5--15 V có giới hạn dòng, tải điện trở chỉnh được, tải RC và quạt, đồng hồ vạn năng, oscilloscope, mạch nạp ST-Link. Nhóm dự kiến làm theo thứ tự:
 \begin{enumerate}
-  \item Cấp nguồn có giới hạn dòng khi chưa cắm module Blue Pill; kiểm tra rail 5 V, \Vprot{} và mạch ngắt quá áp, chỉnh RV1 về khoảng 16,0 V (TS-HW-01, 02, 03).
-  \item Cắm Blue Pill, nạp firmware, kiểm tra Startup Checks và các mức logic của Power Switch khi chưa nối tải (TS-HW-06, TS-SW-02). Khi nạp lúc bo đang có nguồn, không nối chân 3,3 V của ST-Link.
-  \item Hiệu chuẩn từng board: VREFINT, hệ số và offset của ba kênh; nạp lại firmware với hệ số đo được. Bước này phải xong trước mọi phép thử sai số.
-  \item Đo từng khối: sai số đo áp và dòng, sụt áp, điện trở dẫn và dòng rò của Power Switch, ngưỡng HW\_OCP, mạch giữ lỗi (TS-HW-04, 05, 07, 08, 09).
-  \item Đo tích hợp: miền vận hành, sụt áp toàn PCB, thời gian ngắt quá dòng phần cứng và phần mềm, chu kỳ dữ liệu và hiển thị, tự tiêu thụ, tải đại diện (TS-IN-01 đến 07).
-  \item Các phép thử sự cố (ngược cực, quá áp kéo dài, xung) làm sau cùng, khi đã chốt miền chịu sự cố, vì có thể làm hỏng linh kiện.
+  \item Cấp nguồn khi chưa cắm Blue Pill; kiểm tra rail 5 V và mạch ngắt quá áp, chỉnh ngưỡng về 16,0 V.
+  \item Cắm Blue Pill, nạp firmware, kiểm tra khởi động và Power Switch khi chưa nối tải.
+  \item Hiệu chuẩn từng board (phải xong trước mọi phép thử sai số).
+  \item Đo từng khối: sai số đo, sụt áp, Power Switch, ngưỡng HW\_OCP.
+  \item Đo tích hợp: thời gian ngắt, chu kỳ hiển thị, tự tiêu thụ, tải thật.
+  \item Các phép thử sự cố (ngược cực, quá áp) làm sau cùng vì có thể làm hỏng linh kiện.
 \end{enumerate}
-
-\paragraph{Tiêu chí của các phép thử chính.} Bảng~\ref{tab:tieu-chi} là tiêu chí đạt của các phép thử gắn trực tiếp với chỉ tiêu định lượng. Danh sách đủ 29 phép thử ở Phụ lục~\ref{app:test-cases}; điều kiện đầu, cách thực hiện và bằng chứng cần lưu của từng phép thử nằm trong đặc tả kiểm thử của dự án~\cite{ts}.
+Bảng~\ref{tab:tieu-chi} là tiêu chí đạt của các phép thử định lượng chính.
 
 \begingroup
 \small
@@ -196,21 +121,13 @@ Kiểm thử logic cũng đã phát hiện hai điểm lệch so với đặc t�
   \endhead
   \bottomrule
   \endfoot
-  TS-HW-02 & Rail nguồn nội bộ & 5 V: 4,75--5,25 V, gợn $\le 50$ mVpp, 300 mA; 3,3 V: 3,201--3,399 V, gợn $\le 20$ mVpp, 200 mA; hiệu suất bộ tạo 5 V $\ge 85\%$ tại 300 mA \\
-  TS-HW-03 & Khởi động nguồn & Hai rail ổn định $\le 100$ ms; đỉnh khởi động $\le 5{,}25$ V và $\le 3{,}399$ V; Power Switch tắt cho tới lệnh ON hợp lệ \\
   TS-HW-04 & Đo điện áp & \Vin{} $\pm 0{,}05$ V trong 5--15 V; \Vload{} $\pm 0{,}05$ V trong 0--15 V; \Vdrop{} $\pm 0{,}1$ V khi ON \\
   TS-HW-05 & Đo dòng & $\pm 0{,}05$ A trong 0--2 A; sụt áp Current Sensing $\le 25$ mV tại 1 A \\
   TS-HW-07 & Power Switch & Điện trở dẫn $\le 50$ m$\Omega$; dòng rò mỗi chiều $\le$ \qty{100}{\micro\ampere}; ngắt $\le$ \qty{10}{\micro\second} từ \net{SHUTDOWN_REQUEST} \\
   TS-HW-09 & Ngưỡng HW\_OCP & 2 A $<$ ngưỡng thực tế $\le 2{,}5$ A; Current Sensing $\le$ \qty{20}{\micro\second}, HW\_OCP $\le$ \qty{70}{\micro\second} \\
   TS-IN-02 & Sụt áp toàn PCB & $\le 0{,}2$ V tại 1 A; $\le 0{,}4$ V tại 2 A \\
   TS-IN-03 & Ngắt quá dòng phần cứng & Toàn đường $\le$ \qty{100}{\micro\second} từ lúc dòng vượt ngưỡng; giữ lỗi tới khi phục hồi hợp lệ \\
-  TS-IN-04 & Ngắt phần mềm & $\le 10$ ms từ khi đạt điều kiện ngắt (theo mức hoặc hết thời gian cho phép); với \Vdrop{} có sẵn lúc bật: $\le 20 + 10$ ms từ lệnh ON; đo thêm dạng sóng \Vload{} khi bật để xác nhận khoảng che 20 ms đủ dài \\
-  TS-IN-05 & Chu kỳ dữ liệu, hiển thị & Bộ dữ liệu mới mỗi $\le 1$ ms; hiển thị mỗi $\le 200$ ms, kể cả khi đang xử lý nút, menu và log \\
-  TS-IN-06 & Tự tiêu thụ & $\le 2$ W không tải ở cả ON và OFF trên 5--15 V; công bố dòng tự tiêu thụ để người dùng trừ khi chọn ngưỡng dòng \\
-  TS-IN-08 & Chi phí, kích thước & BOM $\le 600.000$ đồng; PCB $\le 100 \times 100$ mm, linh kiện cao $\le 30$ mm, khối lượng $\le 150$ g \\
+  TS-IN-04 & Ngắt phần mềm & $\le 10$ ms từ khi đạt điều kiện ngắt; với \Vdrop{} có sẵn lúc bật: $\le 20 + 10$ ms từ lệnh ON \\
+  TS-IN-06 & Tự tiêu thụ & $\le 2$ W không tải, cả ON và OFF, trên 5--15 V \\
 \end{longtable}
 \endgroup
-
-\paragraph{Ghi nhận kết quả.} Mỗi lần chạy một phép thử được ghi thành một bản ghi gồm: mã phép thử và biến thể, phiên bản PCB, BOM, firmware và cấu hình; sơ đồ nối và thiết bị đo; điều kiện đầu; giá trị và sự kiện theo từng bước; kết quả mong đợi và thực tế kèm độ không bảo đảm; dạng sóng, log hoặc ảnh làm bằng chứng; kết luận và các việc cần theo dõi. Khi sửa phần cứng, firmware hoặc cấu hình mặc định, nhóm xác định các yêu cầu bị ảnh hưởng và chạy lại các phép thử liên quan.
-
-\paragraph{Điều kiện còn mở.} Một số phép thử chưa thể chạy cho tới khi chốt thêm thông tin: miền chịu sự cố đầu vào và phía tải (biên độ, thời gian, năng lượng xung) cho TS-HW-01, 10 và TS-IN-03; cách xác nhận thời điểm ngắt thực tế, tốc độ tăng và mức vượt ngưỡng cho TS-HW-07, 09 và TS-IN-03, 04; điểm thử, miền nhiệt và số lần lặp; độ không bảo đảm của hệ đo. Nếu cần đo thời gian ngắt phần mềm chính xác hơn, firmware có thể thêm một chân GPIO đánh dấu thời điểm quyết định ngắt để quan sát bằng oscilloscope.

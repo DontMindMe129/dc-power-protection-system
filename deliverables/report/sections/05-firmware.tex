@@ -4,19 +4,18 @@
 \chapter{Thiết kế firmware}
 \label{chap:firmware}
 
-Chương này trình bày cách firmware trên STM32F103C8T6 hiện thực phần việc được giao cho phần mềm ở Mục~\ref{sec:phan-chia}. Hành vi mức hệ thống (các trạng thái, khởi động, cảnh báo, ngắt, phục hồi) đã được mô tả ở Mục~\ref{sec:trang-thai}; ở đây tập trung vào cấu trúc chương trình, cách tổ chức thực thi trên FreeRTOS, các giá trị đã chốt khi lập trình và bằng chứng về thời gian, tài nguyên. Theo slide Chương 5, phần mềm được mô tả bằng bốn loại sơ đồ: sơ đồ kiến trúc (Hình~\ref{fig:kien-truc-sw}), sơ đồ luồng dữ liệu (Hình~\ref{fig:dfd}), máy trạng thái (Hình~\ref{fig:trang-thai}) và lưu đồ giải thuật (Mục~\ref{sec:luu-do}).
+Chương này trình bày firmware trên STM32F103C8T6, phần hiện thực các chức năng được giao cho phần mềm ở Mục~\ref{sec:phan-chia}. Hành vi mức hệ thống (các trạng thái, khởi động, ngắt, phục hồi) đã có ở Mục~\ref{sec:trang-thai}. Theo slide Chương 5, phần mềm được mô tả bằng sơ đồ kiến trúc, sơ đồ luồng dữ liệu, máy trạng thái (Hình~\ref{fig:trang-thai}) và lưu đồ giải thuật.
 
-Firmware được viết bằng C, khởi tạo ngoại vi bằng STM32CubeMX và thư viện HAL, build bằng CMake với GCC cho ARM. Phần do nhóm viết có khoảng 2.500 dòng C, không tính mã sinh tự động của CubeMX, HAL và FreeRTOS. Firmware đã build được nhưng chưa chạy trên board thật; các giá trị thời gian dưới đây là ước lượng thiết kế, phải được đo khi có mạch.
+Firmware viết bằng C, khởi tạo ngoại vi bằng STM32CubeMX và thư viện HAL, build bằng CMake với GCC cho ARM, khoảng 2.500 dòng do nhóm viết. Firmware đã build được nhưng chưa chạy trên board thật.
 
 \section{Kiến trúc phần mềm}
 \label{sec:kien-truc-sw}
 
-Firmware chia làm ba tầng mã do nhóm viết, đặt trên HAL và FreeRTOS (Hình~\ref{fig:kien-truc-sw}).
-
+Firmware chia làm ba tầng đặt trên HAL và FreeRTOS (Hình~\ref{fig:kien-truc-sw}):
 \begin{itemize}
-  \item \textbf{Tầng logic} (\texttt{src/logic}) gồm toàn bộ quyết định của firmware: quy đổi số đo, giám sát ngưỡng, máy trạng thái, kiểm tra cấu hình, menu và chống dội phím. Tầng này không gọi HAL, FreeRTOS hay thanh ghi nào; mỗi module nhận đầu vào là một cấu trúc dữ liệu và trả về kết quả. Nhờ vậy nó biên dịch và chạy được trên máy tính để kiểm thử (Mục~\ref{sec:host-test}).
-  \item \textbf{Tầng nền tảng} (\texttt{src/platform}) là các driver mỏng giữa logic và phần cứng: lấy mẫu ADC, đọc sự kiện lỗi, ghi chân điều khiển, ghi Flash, đọc nút, điều khiển OLED, gửi log UART, watchdog.
-  \item \textbf{Tầng ứng dụng} (\texttt{src/app}) tạo các task FreeRTOS và nối hai tầng trên với nhau. Mỗi task chỉ lấy dữ liệu từ tầng nền tảng, gọi tầng logic, rồi đưa kết quả ra tầng nền tảng.
+  \item \textbf{Tầng logic} chứa mọi quyết định: quy đổi số đo, giám sát ngưỡng, máy trạng thái, kiểm tra cấu hình, menu. Tầng này không đụng tới phần cứng, nên chạy được trên máy tính để kiểm thử (Mục~\ref{sec:host-test}).
+  \item \textbf{Tầng nền tảng} là các driver: ADC, chân báo lỗi, chân điều khiển, Flash, nút, OLED, UART, watchdog.
+  \item \textbf{Tầng ứng dụng} tạo các task FreeRTOS; mỗi task lấy dữ liệu từ tầng nền tảng, gọi tầng logic rồi đưa kết quả ra.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -54,44 +53,7 @@ Firmware chia làm ba tầng mã do nhóm viết, đặt trên HAL và FreeRTOS 
   \caption{Kiến trúc phần mềm theo tầng. Mỗi tầng chỉ dùng tầng ngay dưới, riêng tầng logic không phụ thuộc phần cứng và chỉ được tầng ứng dụng gọi}
   \label{fig:kien-truc-sw}
 \end{figure}
-
-Bảng~\ref{tab:module} liệt kê các module chính. Tên module trùng tên file trong thư mục firmware.
-
-\begingroup
-\small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
-  \caption{Các module của firmware}
-  \label{tab:module} \\
-  \toprule
-  Tầng & Module & Trách nhiệm \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Tầng & Module & Trách nhiệm \\
-  \midrule
-  \endhead
-  \bottomrule
-  \endfoot
-  Logic & \texttt{measure} & Quy đổi mã ADC ra mV, mA; bù tham chiếu bằng VREFINT; áp hệ số hiệu chuẩn; trung bình trượt 4 mẫu \\
-   & \texttt{monitor} & So số đo với ngưỡng cảnh báo và ngắt, chạy bộ đếm thời gian cho phép, trả về hai mặt nạ bit: cảnh báo và điều kiện ngắt \\
-   & \texttt{state\_machine} & Máy trạng thái sáu trạng thái, Startup Checks, Recovery Checks, phân xử lệnh; trả về quyết định đầu ra \\
-   & \texttt{config} & Ba profile mặc định; kiểm tra miền giá trị và quan hệ ngưỡng của cả bộ cấu hình \\
-   & \texttt{debounce}, \texttt{ui\_menu} & Chống dội, nhấn dài, lặp phím; menu chỉnh bản cấu hình đề nghị \\
-   & \texttt{fmt}, \texttt{codes} & Định dạng số nguyên mV thành chuỗi; tên trạng thái, mã lỗi, cảnh báo, kết quả lệnh \\
-  \addlinespace
-  Nền tảng & \texttt{adc\_sampler} & Hiệu chuẩn ADC, khởi động TIM3, nhận kết quả DMA, đánh thức task core \\
-   & \texttt{fault\_io} & ISR của PB12 và PB14; đọc mức hai chân; ghi \net{CLEAR_FAULT_REQUEST}; bật đầu ra có kiểm tra sự kiện \\
-   & \texttt{power\_ctrl} & Ghi \net{MCU_ENABLE} bằng thanh ghi BSRR/BRR \\
-   & \texttt{fault\_log\_flash} & Đọc, ghi, đánh dấu đã xử lý bản ghi HW\_OCP trong trang Flash cuối \\
-   & \texttt{buttons}, \texttt{oled\_ssd1315}, \texttt{uart\_log} & Đọc 4 nút; driver OLED qua I\textsuperscript{2}C dùng DMA; log UART qua stream buffer \\
-   & \texttt{watchdog}, \texttt{reset\_cause} & Giám sát các task, làm mới IWDG; đọc và xóa cờ lý do reset \\
-  \addlinespace
-  Ứng dụng & \texttt{core\_task}, \texttt{ui\_task}, \texttt{display\_task}, \texttt{app\_main} & Các task (Mục~\ref{sec:freertos}); khởi tạo và chạy scheduler \\
-   & \texttt{fatal}, \texttt{rtos\_hooks} & Xử lý lỗi không phục hồi được: tắt đầu ra rồi chờ watchdog reset \\
-\end{longtable}
-\endgroup
-
-Hình~\ref{fig:dfd} là sơ đồ luồng dữ liệu. Có hai đường quyết định ngắt tải. Đường thường đi qua lấy mẫu, quy đổi, giám sát và máy trạng thái trong task core, chu kỳ 1 ms. Đường khẩn cấp là ISR của hai chân báo lỗi, hạ \net{MCU_ENABLE} ngay mà không chờ task nào. Giao diện người dùng không ghi trực tiếp vào chân điều khiển: nút nhấn chỉ tạo lệnh gửi cho task core, và màn hình chỉ đọc bản trạng thái task core công bố.
+Hình~\ref{fig:dfd} là sơ đồ luồng dữ liệu. Có hai đường ngắt tải. Đường thường đi qua lấy mẫu, quy đổi, giám sát và máy trạng thái trong task core, chu kỳ 1 ms. Đường khẩn cấp là ngắt (ISR) của hai chân báo lỗi, hạ \net{MCU_ENABLE} ngay mà không chờ task nào. Nút nhấn chỉ gửi lệnh cho task core, màn hình chỉ đọc trạng thái do task core công bố.
 
 \begin{figure}[htbp]
   \centering
@@ -153,106 +115,39 @@ Hình~\ref{fig:dfd} là sơ đồ luồng dữ liệu. Có hai đường quyết
   \caption{Sơ đồ luồng dữ liệu của firmware. Hình chữ nhật đậm: thực thể bên ngoài; hình tròn: tiến trình; hai đường kẻ ngang: kho dữ liệu. Tiến trình 2, 3, 4 chạy trong task core}
   \label{fig:dfd}
 \end{figure}
-
 \section{Tổ chức thực thi trên FreeRTOS}
 \label{sec:freertos}
 
-\paragraph{Vì sao dùng RTOS.} Thiết bị có các công việc với yêu cầu thời gian rất khác nhau: bảo vệ cần chạy đều mỗi 1 ms, đọc nút mỗi 5 ms, vẽ màn hình mỗi 100 ms, còn ghi một khung hình OLED qua I\textsuperscript{2}C hay gửi log UART mất vài ms. Nếu viết bằng vòng lặp chính và ngắt (super loop), mọi thao tác chậm phải được chia nhỏ thành máy trạng thái riêng để không chặn vòng bảo vệ. Với FreeRTOS, mỗi công việc là một task viết tuần tự, và scheduler ưu tiên chiếm quyền bảo đảm task bảo vệ chạy ngay khi có dữ liệu mới, bất kể task màn hình đang làm gì. Cái giá là khoảng 6 KB RAM cho stack các task và yêu cầu đồng bộ cẩn thận dữ liệu dùng chung, cả hai đều nằm trong khả năng của STM32F103 (Mục~\ref{sec:timing}).
-
-\paragraph{Các task.} Bảng~\ref{tab:task} là các task, xếp theo mức ưu tiên giảm dần. FreeRTOS chạy với tick 1 ms. Task core có ưu tiên cao nhất và là đầu mối duy nhất quyết định \net{MCU_ENABLE} và \net{CLEAR_FAULT_REQUEST}, nên không có hai nơi cùng ra lệnh bật hoặc xóa lỗi. Ngoại lệ duy nhất là ISR khẩn cấp, chỉ được phép hạ \net{MCU_ENABLE}, không bao giờ bật.
+Thiết bị có các công việc với nhịp rất khác nhau: bảo vệ chạy mỗi 1 ms, đọc nút mỗi 5 ms, vẽ màn hình mỗi 100 ms, còn gửi một khung hình OLED mất vài ms. Với FreeRTOS, mỗi công việc là một task viết tuần tự; task bảo vệ có ưu tiên cao nhất nên luôn chạy ngay khi có số đo mới, dù task màn hình đang làm gì. Bảng~\ref{tab:task} là các task.
 
 \begin{table}[htbp]
   \centering
   \caption{Các task FreeRTOS}
   \label{tab:task}
   \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.1cm}X@{}}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.6cm}X@{}}
     \toprule
-    Task & Ưu tiên & Kích hoạt & Stack cấp / xấu nhất (B) & Trách nhiệm \\
+    Task & Ưu tiên & Chu kỳ & Việc \\
     \midrule
-    core & 5 (cao nhất) & Mỗi lượt quét ADC (1 ms); chờ tối đa 10 ms & 1536 / 808 & Quy đổi, giám sát, máy trạng thái, ghi đầu ra, công bố trạng thái \\
-    ui & 3 & Chu kỳ 5 ms & 1280 / 1008 & Đọc nút, chống dội, menu; gửi lệnh và cấu hình đề nghị cho core \\
-    disp & 2 & Chu kỳ 100 ms & 1280 / 968 & Vẽ màn hình từ trạng thái công bố hoặc menu \\
-    log & 1 & Khi có dữ liệu & 1024 / 648 & Gửi log qua UART \\
-    heartbeat & 1 & Chu kỳ 250 ms & 512 / 192 & Nháy LED PC13 1 Hz để biết scheduler còn chạy \\
-    wdog & 1 & Chu kỳ 100 ms & 512 / 192 & Làm mới IWDG khi mọi task được giám sát đã báo sống \\
+    core & 5 (cao nhất) & 1 ms (mỗi lượt ADC) & Quy đổi, giám sát, máy trạng thái, ghi đầu ra \\
+    ui & 3 & 5 ms & Đọc nút, menu; gửi lệnh cho core \\
+    disp & 2 & 100 ms & Vẽ màn hình \\
+    log & 1 & Khi có dữ liệu & Gửi log qua UART \\
+    heartbeat & 1 & 250 ms & Nháy LED báo hệ thống còn chạy \\
+    wdog & 1 & 100 ms & Làm mới watchdog khi mọi task còn sống \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Task core không chạy theo tick mà được đánh thức bằng thông báo từ ISR DMA mỗi khi ADC quét xong. Như vậy chu kỳ bảo vệ bám theo TIM3, vốn chạy từ thạch anh, và mỗi lượt đánh giá luôn có một bộ số đo mới. Nếu sau 10 ms không có lượt quét nào, task vẫn tự thức dậy, đánh dấu dữ liệu không hợp lệ và chạy tiếp, nên ADC ngừng hoạt động cũng bị phát hiện (Mục~\ref{sec:giam-sat-sw}).
+Chỉ task core được quyết định \net{MCU_ENABLE}, nên không có hai nơi cùng ra lệnh bật tải. Ngoại lệ là ISR khẩn cấp, chỉ được phép hạ \net{MCU_ENABLE}, không bao giờ bật. ISR này có mức ưu tiên cao nhất (0), không bị FreeRTOS che, nên luôn chạy ngay trong vài µs.
 
-\paragraph{Ngắt.} Bảng~\ref{tab:ngat} là mức ưu tiên các ngắt (số nhỏ là ưu tiên cao). FreeRTOS được cấu hình \texttt{configMAX\_SYSCALL\_INTERRUPT\_PRIORITY} = 5: vùng tới hạn của FreeRTOS chỉ che các ngắt có mức từ 5 đến 15. Ngắt EXTI của hai chân báo lỗi được đặt mức 0, nên không bị che bởi bất kỳ vùng tới hạn nào của RTOS, kể cả khi task đang cập nhật dữ liệu dùng chung. Đổi lại, ISR này không được gọi hàm nào của FreeRTOS; nó chỉ ghi thanh ghi GPIO, ghi Flash và đặt cờ.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Mức ưu tiên ngắt}
-  \label{tab:ngat}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.6cm}cX@{}}
-    \toprule
-    Ngắt & Mức & Ghi chú \\
-    \midrule
-    EXTI15\_10 (PB12, PB14) & 0 & Đường khẩn cấp; không bị FreeRTOS che; không gọi API RTOS \\
-    DMA1 kênh 1 (ADC xong) & 5 & Mức cao nhất được gọi API RTOS (thông báo task core) \\
-    I\textsuperscript{2}C1, DMA1 kênh 6 (OLED) & 6 & Truyền khung hình màn hình \\
-    DMA1 kênh 4 (USART1 TX) & 7 & Truyền log \\
-    TIM4 (tick của HAL), SysTick, PendSV & 15 & HAL dùng TIM4 để FreeRTOS giữ SysTick \\
-    NMI (mất thạch anh, CSS) & --- & Tắt đầu ra rồi chờ watchdog reset \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-\paragraph{Đồng bộ dữ liệu dùng chung.} Yêu cầu của đặc tả là một lượt đánh giá phải dùng một bộ số đo và một bộ cấu hình trọn vẹn, không trộn giá trị cũ với mới, và không được làm mất sự kiện lỗi. Bảng~\ref{tab:dong-bo} là cơ chế cho từng loại dữ liệu.
-
-\begingroup
-\small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{9.0cm}@{}}
-  \caption{Đồng bộ dữ liệu dùng chung}
-  \label{tab:dong-bo} \\
-  \toprule
-  Dữ liệu & Ghi $\rightarrow$ đọc & Cơ chế \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Dữ liệu & Ghi $\rightarrow$ đọc & Cơ chế \\
-  \midrule
-  \endhead
-  \bottomrule
-  \endfoot
-  Bộ quét ADC & ISR DMA $\rightarrow$ core & ISR chép 4 kết quả và tăng bộ đếm lượt quét; core đọc cả hai trong vùng tới hạn. Hiệu số bộ đếm cho biết số ms đã trôi qua, kể cả khi core lỡ một lượt \\
-  Cờ sự kiện lỗi & ISR EXTI $\rightarrow$ core & Đọc và xóa trong một lệnh nguyên tử (\texttt{\_\_atomic\_exchange\_n}, biên dịch thành LDREX/STREX). Không dùng vùng tới hạn của RTOS vì nó không che được ngắt mức 0 \\
-  Chân \net{MCU_ENABLE} & ISR EXTI, core & Ghi bằng BSRR/BRR, mỗi lần một lệnh ghi, không đọc-sửa-ghi nên không bị ngắt xen giữa. Lệnh bật kiểm tra cờ sự kiện và ghi chân trong lúc che mọi ngắt (PRIMASK) \\
-  Lệnh ON, OFF, phục hồi & ui $\rightarrow$ core & Hàng đợi 4 phần tử; core lấy hết lệnh trong mỗi lượt \\
-  Cấu hình đề nghị & ui $\rightarrow$ core & Hộp thư một chỗ, chép cả bộ trong vùng tới hạn; core kiểm tra rồi thay cả bộ đang áp dụng một lần \\
-  Trạng thái công bố & core $\rightarrow$ ui, disp & core chép số đo, trạng thái, lỗi, cảnh báo, kết quả lệnh vào một cấu trúc trong vùng tới hạn; task đọc lấy bản sao \\
-  Nội dung menu & ui $\rightarrow$ disp & Bản sao 8 dòng trong vùng tới hạn \\
-  Dòng log & mọi task $\rightarrow$ log & Stream buffer; đầy thì bỏ nguyên dòng và đếm số dòng mất \\
-  Cờ báo sống & các task $\rightarrow$ wdog & Mặt nạ bit cập nhật trong vùng tới hạn \\
-\end{longtable}
-\endgroup
-
-Chi tiết dễ sai nhất là lệnh bật đầu ra. Task core quyết định ON dựa trên cờ sự kiện đã đọc ở đầu lượt. Nếu trong khoảng giữa lúc đọc cờ và lúc ghi chân, ISR khẩn cấp vừa hạ \net{MCU_ENABLE}, một lệnh ghi HIGH đơn thuần sẽ xóa mất tác dụng của ISR. Vì vậy hàm bật tắt toàn bộ ngắt, kiểm tra lại cờ sự kiện, chỉ ghi HIGH khi không có sự kiện mới, rồi mở ngắt. Sự kiện đến sau đó vẫn chạy ISR ngay khi ngắt được mở. Ngoài ra, \net{MCU_ENABLE} chỉ được ghi HIGH đúng một lần ở cạnh chuyển OFF sang ON, không ghi lại mỗi chu kỳ.
-
-\section{Thu thập và xử lý dữ liệu đo}
+\section{Đo, cấu hình và giám sát}
 \label{sec:do-sw}
 
-TIM3 tạo xung kích 1 kHz cho ADC1. Mỗi lần kích, ADC quét bốn kênh theo thứ tự \Vin{} (PA0), \Vload{} (PA1), \Iload{} (PA2) và điện áp tham chiếu nội VREFINT, rồi DMA chép kết quả vào bộ nhớ. Thời gian lấy mẫu mỗi kênh là 239,5 chu kỳ ở xung ADC 12 MHz, dài nhất có thể, để tụ lấy mẫu kịp nạp qua điện trở nguồn của mạch đo. Một lượt quét mất khoảng \qty{84}{\micro\second}, nên \Vin{} và \Vload{} lệch nhau dưới 0,1 ms. Khi khởi động, firmware chạy hiệu chuẩn nội của ADC trước khi bật TIM3. Ngắt nửa bộ đệm của DMA bị tắt, vì với bộ đệm 4 phần tử nó sinh thêm 1000 ngắt mỗi giây không dùng tới.
+\paragraph{Đo} Timer TIM3 kích ADC mỗi 1 ms; ADC quét \Vin, \Vload, \Iload{} và điện áp tham chiếu nội VREFINT, DMA chép kết quả rồi đánh thức task core. Firmware dùng VREFINT để tính lại điện áp 3,3 V thực tế, nhờ đó sai số của LDO không ảnh hưởng phép đo. Mọi phép tính dùng số nguyên (mV, mA). Số đo dùng cho bảo vệ là trung bình 4 mẫu gần nhất. Nếu 10 ms không có số đo mới hoặc điện áp tham chiếu bất thường, dữ liệu bị đánh dấu không hợp lệ: đang bật thì ngắt tải, đang tắt thì không cho bật.
 
-\paragraph{Quy đổi.} Toàn bộ tính toán dùng số nguyên (mV, mA) để tránh thư viện dấu phẩy động trên lõi Cortex-M3 không có FPU. Điện áp rail 3,3 V được tính lại mỗi lượt từ VREFINT:
-\begin{equation}
-  V_\mathrm{DD} = V_\mathrm{REFINT} \cdot \frac{4095}{N_\mathrm{REFINT}}, \qquad
-  V_\mathrm{in} = N_\mathrm{in} \cdot \frac{V_\mathrm{REFINT}}{N_\mathrm{REFINT}} \cdot 7{,}6, \qquad
-  I_\mathrm{load} = N_\mathrm{I} \cdot \frac{V_\mathrm{REFINT}}{N_\mathrm{REFINT}} \cdot \frac{1}{0{,}6~\text{V/A}},
-\end{equation}
-với $N$ là mã ADC. Cách này loại bỏ sai số của LDO trên module khỏi phép đo; chỉ còn sai số của VREFINT, được xử lý bằng hiệu chuẩn. Sau quy đổi, mỗi kênh được áp hệ số khuếch đại (ppm) và offset hiệu chuẩn riêng. Hiện firmware dùng giá trị danh định (VREFINT = 1,20 V, hệ số 1, offset 0); giá trị đo của từng board sẽ thay vào trước các phép thử sai số (Mục~\ref{sec:voltage-sensing}).
-
-\paragraph{Lọc và tính hợp lệ.} Số đo dùng cho bảo vệ là trung bình trượt 4 mẫu, tức 4 ms. Bộ dữ liệu được coi là không hợp lệ khi có một trong ba điều kiện: không có lượt quét mới trong 10 ms; $V_\mathrm{DD}$ tính được nằm ngoài 2,8--3,6 V (rail hỏng hoặc đọc VREFINT sai); bộ trung bình chưa đủ 4 mẫu. Khi dữ liệu mất hiệu lực, cả ba bộ trung bình được xóa, để giá trị cũ không bao giờ trộn với giá trị mới khi dữ liệu trở lại. \Vdrop{} được tính bằng hiệu hai số đo đã lọc của cùng một lượt.
-
-\section{Cấu hình vận hành}
+\paragraph{Cấu hình} Có ba profile, khác nhau ở ngưỡng dòng, thời gian cho phép dòng cao và ngưỡng sụt áp (Bảng~\ref{tab:profile}). Sau reset, firmware luôn nạp RESISTIVE (\req{FR-01}); người dùng sửa tham số nào thì bộ đó thành CUSTOM.
 \label{sec:cau-hinh-sw}
-
-Firmware có ba profile, khác nhau ở ngưỡng dòng, thời gian cho phép dòng cao và ngưỡng sụt áp (Bảng~\ref{tab:profile}). Sau mỗi lần reset, firmware nạp profile RESISTIVE và kiểm tra nó như một bộ cấu hình bình thường; cấu hình người dùng chỉnh không được lưu qua reset (\req{FR-01}). Khi người dùng sửa bất kỳ tham số nào, bộ đó được đánh dấu CUSTOM.
 
 \begin{table}[htbp]
   \centering
@@ -273,139 +168,51 @@ Firmware có ba profile, khác nhau ở ngưỡng dòng, thời gian cho phép d
   \end{tabular}
 \end{table}
 
-RESISTIVE là profile chặt nhất; FAN cho phép dòng cao lâu nhất (900 ms), vẫn nằm trong giới hạn 1 s của \req{PR-PERF-03} khi cộng 10 ms độ trễ ngắt. Một bộ cấu hình chỉ được áp dụng khi qua toàn bộ các quy tắc ở Bảng~\ref{tab:mien-cau-hinh}. Các giới hạn trên của miền chỉnh được suy ra từ yêu cầu sản phẩm trừ đi sai số đo và độ trễ ngắt, để người dùng không thể đặt một cấu hình vượt giới hạn của thiết bị.
-
-\begingroup
-\small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
-  \caption{Miền chỉnh và quy tắc kiểm tra cấu hình}
-  \label{tab:mien-cau-hinh} \\
-  \toprule
-  Nhóm & Miền, bước chỉnh & Quan hệ bắt buộc & Căn cứ \\
-  \midrule
-  \endfirsthead
-  \toprule
-  Nhóm & Miền, bước chỉnh & Quan hệ bắt buộc & Căn cứ \\
-  \midrule
-  \endhead
-  \bottomrule
-  \endfoot
-  \Vin & 4,5--15,9 V, bước 0,1 V & ngắt thấp $<$ cảnh báo thấp $<$ cảnh báo cao $<$ ngắt cao, mỗi khoảng $\ge 0{,}1$ V & 15,9 V thấp hơn ngưỡng quá áp phần cứng khoảng 16 V, để phần mềm ngắt trước; khoảng cách $\ge 2$ lần sai số $\pm 0{,}05$ V (\req{PR-PERF-04}) \\
-  \addlinespace
-  \Iload & Cảnh báo 0,1--0,95 A; ngắt tới 1,95 A; bước 0,05 A & ngắt $-$ cảnh báo $\ge 0{,}1$ A & 0,95 A và 1,95 A là giới hạn 1 A, 2 A trừ sai số $\pm 0{,}05$ A (\req{PR-PERF-02}, \req{PR-PERF-03}, \req{PR-PERF-06}) \\
-  \addlinespace
-  Thời gian & 10 ms--60 s; bước 10 ms dưới 1 s, 100 ms từ 1 s & thời gian dòng cao $+$ 10 ms $\le 1$ s & Đợt dòng trên 1 A không quá 1 s kể cả độ trễ ngắt (\req{PR-PERF-03}, \req{PR-PERF-11}) \\
-  \addlinespace
-  \Vdrop & 0,3--1,0 V, bước 0,05 V & ngắt $-$ cảnh báo $\ge 0{,}2$ V & Sụt áp bình thường 0,2 V tại 1 A cộng sai số 0,1 V (\req{PR-PERF-07}, \req{PR-PERF-12}) \\
-\end{longtable}
-\endgroup
-
-Mọi giá trị được lưu dạng số nguyên mV, mA, ms; màn hình hiển thị theo V, A, ms. Cấu hình chỉ được thay ở READY hoặc FAULT, và việc thay diễn ra trọn bộ trong task core (Bảng~\ref{tab:dong-bo}). Khi một bộ mới được chấp nhận, các bộ đếm thời gian cho phép được đặt lại, vì chúng được tính theo ngưỡng cũ.
-
-\section{Giám sát và bảo vệ}
-\label{sec:giam-sat-sw}
-
-\paragraph{Đánh giá mỗi lượt.} Mỗi 1 ms, module giám sát nhận bộ số đo đã lọc, cấu hình đang áp dụng, trạng thái đầu ra và thời gian đã trôi qua, rồi trả về hai mặt nạ bit: cảnh báo đang có và điều kiện phải ngắt. Mỗi nguyên nhân có một bit riêng, nên nhiều nguyên nhân xảy ra cùng lúc đều được ghi nhận và hiển thị. Bảng~\ref{tab:so-sanh} là các quy tắc đã chốt.
+Một bộ cấu hình chỉ được áp dụng khi qua các quy tắc ở Bảng~\ref{tab:mien-cau-hinh}. Giới hạn trên được lấy từ yêu cầu sản phẩm trừ đi sai số đo và độ trễ ngắt, nên người dùng không thể đặt một cấu hình vượt giới hạn của thiết bị.
 
 \begin{table}[htbp]
   \centering
-  \caption{Quy tắc so sánh và lọc khi giám sát}
-  \label{tab:so-sanh}
+  \caption{Miền chỉnh và quy tắc kiểm tra cấu hình}
+  \label{tab:mien-cau-hinh}
   \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{4.4cm}X@{}}
     \toprule
-    Nội dung & Quy tắc \\
+    Nhóm & Miền chỉnh & Quy tắc \\
     \midrule
-    So sánh tại biên & Theo lời văn yêu cầu: \Vin{} ``giảm đến'' hoặc ``tăng đến'' ngưỡng dùng $\le$, $\ge$; \Iload{} ``vượt'' dùng $>$; \Vdrop{} ``đạt'' dùng $\ge$ \\
-    Xác nhận ngắt theo mức & Hai lượt liên tiếp (2 ms) ở mức ngắt, để một mẫu nhiễu không tạo FAULT \\
-    Trễ khi rời vùng cảnh báo & \Vin{} 50 mV, \Iload{} 20 mA, \Vdrop{} 20 mV; nhỏ hơn khoảng cách tối thiểu giữa ngưỡng cảnh báo và ngưỡng ngắt ở Bảng~\ref{tab:mien-cau-hinh} \\
-    Bộ đếm thời gian cho phép & Mỗi vùng cảnh báo (thấp áp, quá áp, dòng cao) một bộ đếm; chỉ chạy khi đầu ra ON; đặt lại khi rời vùng; cộng bão hòa, không tràn \\
-    \Vdrop & Chỉ đánh giá khi đầu ra ON và đã qua 20 ms sau lệnh ON (Mục~\ref{sec:trang-thai}) \\
-    Dữ liệu không hợp lệ & Đang ON: hai lượt liên tiếp không hợp lệ thì ngắt (lỗi dữ liệu). Đang OFF: chỉ chặn lệnh ON \\
-    \Vin{} cho phép bật & ngắt thấp $<$ \Vin{} $<$ ngắt cao; dùng chung cho lệnh ON, Startup Checks và Recovery Checks \\
+    \Vin & 4,5--15,9 V, bước 0,1 V & ngắt thấp $<$ cảnh báo thấp $<$ cảnh báo cao $<$ ngắt cao; 15,9 V dưới ngưỡng quá áp phần cứng \\
+    \Iload & cảnh báo tới 0,95 A, ngắt tới 1,95 A & 1 A và 2 A trừ sai số 0,05 A (\req{PR-PERF-02}, \req{PR-PERF-03}) \\
+    Thời gian & 10 ms--60 s & thời gian dòng cao $+$ 10 ms $\le 1$ s (\req{PR-PERF-03}) \\
+    \Vdrop & 0,3--1,0 V, bước 0,05 V & ngắt $-$ cảnh báo $\ge 0{,}2$ V \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Thời gian đã trôi qua được lấy từ bộ đếm lượt quét ADC chứ không giả định mỗi lượt đúng 1 ms. Nếu task core bị chậm và lỡ một lượt, lượt sau nhận $\Delta t = 2$ ms, nên bộ đếm thời gian cho phép vẫn đúng với thời gian thực. Khi ADC ngừng, $\Delta t$ lấy từ tick của FreeRTOS để bộ đếm vẫn tiến.
+\paragraph{Giám sát} Mỗi 1 ms, task core so số đo với ngưỡng cảnh báo và ngưỡng ngắt. Mỗi nguyên nhân có một bit riêng, nên nhiều nguyên nhân cùng lúc đều được ghi nhận. Một số quy tắc đã chốt:
+\label{sec:giam-sat-sw}
+\begin{itemize}
+  \item mức ngắt phải xuất hiện hai lượt liên tiếp (2 ms) mới ngắt, để một mẫu nhiễu không gây FAULT;
+  \item mỗi vùng cảnh báo có một bộ đếm thời gian, chỉ chạy khi tải đang bật; hết thời gian cho phép thì ngắt;
+  \item \Vdrop{} chỉ được xét sau 20 ms kể từ lúc bật tải, vì lúc đầu \Vload{} còn đang tăng (Mục~\ref{sec:trang-thai}).
+\end{itemize}
 
-\paragraph{Đường khẩn cấp.} Hai sự kiện không chờ chu kỳ 1 ms: HW\_OCP giữ lỗi (cạnh lên PB12) và nguồn của đường bảo vệ không hợp lệ (cạnh xuống PB14). Cả hai dùng chung ngắt EXTI15\_10 mức 0. Việc đầu tiên ISR làm, trước khi xét chân nào, là ghi \net{MCU_ENABLE} = LOW. Với HW\_OCP, phần cứng đã cắt tải qua \net{SHUTDOWN_REQUEST}; việc hạ \net{MCU_ENABLE} bảo đảm khi mạch giữ lỗi được xóa, tải không tự có điện lại. Với sự cố nguồn, Q9 có thể dẫn lại chỉ 0,14--0,31 ms sau khi \net{POWER_GOOD} hồi (Mục~\ref{sec:supervisor}), nên đây là thời hạn firmware phải hạ \net{MCU_ENABLE}; một ISR mức 0 đáp ứng được trong vài µs, còn một task chu kỳ 1 ms thì không.
+\paragraph{Đường khẩn cấp} Khi HW\_OCP giữ lỗi (cạnh lên PB12) hoặc nguồn đường bảo vệ hỏng (cạnh xuống PB14), ISR hạ \net{MCU_ENABLE} ngay, rồi đặt cờ để task core xử lý ở lượt sau. Với lỗi HW\_OCP, ISR còn ghi một bản ghi vào trang Flash cuối, để lỗi không bị quên khi mất nguồn: lần khởi động sau, firmware thấy bản ghi thì vào FAULT và chờ người dùng phục hồi.
 
-Với HW\_OCP, ISR ghi luôn bản ghi ``HW\_OCP đang giữ'' vào Flash, nhưng chỉ khi đọc lại PB12 vẫn ở mức cao, để một xung nhiễu không để lại lỗi tồn tại qua các lần cấp nguồn. Bản ghi nằm ở trang Flash cuối (1 KB, địa chỉ \texttt{0x0800FC00}), được xóa sẵn từ trước. Mỗi bản ghi là một ô 16 bit: ghi mã \texttt{0xA5C3} nghĩa là lỗi đang giữ, ghi đè thành \texttt{0x3C5A} nghĩa là đã phục hồi. Lập trình một ô mất khoảng 50--70 µs nên làm được trong ISR; xóa trang mất 20--40 ms nên chỉ làm khi trang đầy và đầu ra đang OFF. Ô có giá trị khác hai mã trên được coi là ghi dở do mất nguồn và xử lý như lỗi đang giữ. Cơ chế này giải quyết vấn đề mạch chốt 74HC00 có thể mất trạng thái khi mất nguồn (Mục~\ref{sec:supervisor}).
-
-ISR chỉ đặt cờ sự kiện; mọi xử lý còn lại (chuyển FAULT, ghi nguyên nhân, hiển thị) do task core làm ở lượt kế. Mức của PB12 và PB14 còn được đọc lại mỗi lượt, nên kể cả khi một cạnh bị lỡ, lỗi vẫn được phát hiện trong 1 ms.
-
-\section{Khởi động, trạng thái và phục hồi}
+\section{Khởi động, phục hồi và giao diện}
 \label{sec:sm-sw}
 
-Máy trạng thái ở Hình~\ref{fig:trang-thai} được hiện thực bằng một hàm thuần \texttt{sm\_step}. Mỗi lượt, task core gom mọi thông tin vào một cấu trúc đầu vào: $\Delta t$, tính hợp lệ của dữ liệu, cảnh báo và điều kiện ngắt từ module giám sát, mức PB12 và PB14, cờ sự kiện từ ISR, có bản ghi Flash hay không, các lệnh từ hàng đợi. Hàm trả về cấu trúc đầu ra: có cho phép đầu ra không, có bật ở lượt này không, mức \net{CLEAR_FAULT_REQUEST}, có cần ghi hoặc đánh dấu bản ghi Flash không. Hàm không đụng tới phần cứng, nên từng nhánh chuyển trạng thái có thể được kiểm thử trên máy tính bằng chuỗi đầu vào giả lập (Mục~\ref{sec:host-test}).
+Máy trạng thái ở Hình~\ref{fig:trang-thai} được viết thành một hàm nhận đầu vào (số đo, lỗi, lệnh) và trả về quyết định (bật hay tắt tải, có xóa mạch chốt không). Hàm không đụng phần cứng nên kiểm thử được trên máy tính. Thứ tự ưu tiên theo đặc tả: lỗi thắng mọi lệnh; OFF thắng ON khi đến cùng lúc; lệnh không hợp trạng thái bị từ chối kèm thông báo (\req{FR-02}). Khi phục hồi không đạt, firmware báo nguyên nhân cụ thể (\req{FR-11}).
 
-Task core áp dụng đầu ra theo thứ tự cố định: tắt trước, rồi tới \net{CLEAR_FAULT_REQUEST}, ghi Flash, và bật sau cùng. Việc phân xử theo thứ tự ưu tiên của đặc tả: lỗi thắng mọi lệnh; OFF thắng ON khi cả hai đến trong cùng một lượt; lệnh không hợp với trạng thái bị từ chối kèm thông báo và không được lưu lại để tự thực hiện sau.
-
-Hai trạng thái INITIALIZING và RECOVERING có các pha con, vì việc xóa mạch giữ lỗi cần thời gian. Xung \net{CLEAR_FAULT_REQUEST} được giữ HIGH 2 ms, sau đó chờ thêm 2 ms rồi mới đọc lại PB12. Mạch 74HC00 chỉ cần vài ns; khoảng 2 ms là để đơn giản hóa bằng bộ đếm 1 ms của task core và để nhiễu trên đường tín hiệu lắng xuống. Bảng~\ref{tab:flash-khoi-dong} là cách firmware kết hợp bản ghi Flash với mức PB12 khi khởi động. Firmware cố ý không dùng cờ POR để đoán trạng thái mạch chốt: rail 3,3 V có thể sụt xuống dưới ngưỡng reset của STM32 trong khi mạch CMOS vẫn giữ được trạng thái, nên cờ POR không chứng minh mạch chốt đã mất thông tin.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Xử lý lỗi HW\_OCP khi khởi động}
-  \label{tab:flash-khoi-dong}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.4cm}X@{}}
-    \toprule
-    Bản ghi Flash & PB12 & Xử lý \\
-    \midrule
-    Có, hoặc ghi dở & bất kỳ & FAULT, nguyên nhân quá dòng phần cứng; chờ người dùng phục hồi \\
-    Không có & lỗi & Coi là trạng thái ngẫu nhiên lúc cấp nguồn: phát một xung xóa, đọc lại. Hết lỗi thì tiếp tục Startup Checks; còn lỗi thì ghi bản ghi và vào FAULT \\
-    Không có & không lỗi & Tiếp tục Startup Checks \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-Có một kẽ hở được chấp nhận: nếu MCU bị reset trong vài chục µs giữa lúc mạch chốt bật lỗi và lúc ghi xong bản ghi, lần khởi động sau sẽ rơi vào hàng thứ hai và tự xóa lỗi. Tải vẫn tắt và người dùng vẫn phải bật lại bằng lệnh ON.
-
-Khi phục hồi, nếu kiểm tra không đạt, firmware báo nguyên nhân đầu tiên theo thứ tự: nguồn, dữ liệu, cấu hình, \Vin, lỗi còn đang xảy ra, xóa mạch chốt thất bại (\req{FR-11}). Mỗi kết quả của lệnh (bật, tắt, phục hồi, áp dụng cấu hình) có một mã riêng, được hiển thị ở dòng cuối màn hình và ghi vào log.
-
-\section{Giao diện người dùng}
 \label{sec:ui-sw}
+Task ui đọc 4 nút mỗi 5 ms và lọc dội trong 20 ms. Nút ON/OFF luôn bật hoặc tắt được tải, kể cả khi đang ở menu. Nhấn ngắn MENU/OK mở menu cấu hình; giữ 1 s là lệnh phục hồi. Trong menu, UP/DOWN chọn mục và đổi giá trị, OK để xác nhận; chọn Apply thì gửi cấu hình cho task core, chọn Cancel thì bỏ.
 
-\paragraph{Nút nhấn.} Task ui đọc 4 nút mỗi 5 ms. Một thay đổi được nhận khi 4 mẫu liên tiếp giống nhau (20 ms). Nhấn giữ 1 s được tính là nhấn dài. Chỉ UP và DOWN có lặp khi giữ, bắt đầu sau 500 ms, mỗi 100 ms một bước. Nút đang bị giữ lúc cấp nguồn hoặc reset bị khóa tới khi người dùng nhả ra, để một nút kẹt không tạo lệnh ON ngay sau reset. Bảng~\ref{tab:thao-tac} là cách gán chức năng.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Thao tác nút nhấn}
-  \label{tab:thao-tac}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.6cm}X@{}}
-    \toprule
-    Màn hình & Thao tác & Kết quả \\
-    \midrule
-    Mọi màn hình & Nhấn ON/OFF & Đầu ra đang ON thì gửi lệnh OFF, đang OFF thì gửi lệnh ON. Người dùng luôn tắt được tải, kể cả khi đang ở menu \\
-    Vận hành & Nhấn ngắn MENU/OK & Mở menu cấu hình \\
-    Vận hành & Giữ MENU/OK 1 s & Lệnh phục hồi, một lần cho mỗi lần giữ; chỉ có tác dụng ở FAULT \\
-    Menu & UP/DOWN, OK & Chọn mục; OK để chỉnh mục, áp dụng (Apply) hoặc hủy (Cancel) bản đề nghị \\
-    Chỉnh giá trị & UP/DOWN, OK & Đổi giá trị theo bước ở Bảng~\ref{tab:mien-cau-hinh}, giữ để lặp; OK để quay lại \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-Menu làm việc trên một bản sao của cấu hình (bản đề nghị). Chọn Apply thì bản đề nghị được gửi cho task core; kết quả chấp nhận hoặc lý do từ chối hiện lại trên menu. Chọn Cancel thì bỏ bản đề nghị, cấu hình đang áp dụng không đổi.
-
-\paragraph{Màn hình.} OLED $128 \times 64$ điểm hiển thị 8 dòng, mỗi dòng 21 ký tự (font $5 \times 7$). Màn hình vận hành gồm:
-\begin{itemize}
-  \item dòng 0, in đảo màu: trạng thái hệ thống và đầu ra (OUT ON / OUT OFF);
-  \item dòng 1--4: \Vin, \Vload, \Iload, \Vdrop;
-  \item dòng 5 và 6: tên viết tắt các cảnh báo đang có và các nguyên nhân lỗi đang giữ;
-  \item dòng 7: mức PB12 (HW OCP) và PB14 (PG); trong 3 s sau mỗi lệnh, dòng này hiện kết quả của lệnh.
-\end{itemize}
-Khi dữ liệu không hợp lệ, các giá trị đo hiện ``\texttt{--}'' thay vì số cũ. Task disp vẽ lại mỗi 100 ms, kể cả khi đang ở menu, đạt yêu cầu $\le 200$ ms của \req{PR-PERF-08}. Khung hình 1 KB được gửi qua I\textsuperscript{2}C bằng DMA, nên CPU rảnh trong lúc truyền.
-
-Lỗi màn hình và lỗi UART không phải lỗi bảo vệ và không chặn việc cấp điện. Nếu OLED không phản hồi, task disp ghi log và thử khởi tạo lại mỗi 1 s. Log UART (USART1, chỉ chiều truyền, 115200 baud 8N1) ghi các lần chuyển trạng thái, kết quả lệnh, nguyên nhân lỗi và lý do reset; UART không nhận lệnh điều khiển nào.
+Màn hình OLED hiển thị 8 dòng: trạng thái hệ thống và đầu ra, bốn giá trị \Vin, \Vload, \Iload, \Vdrop, các cảnh báo và lỗi đang có, kết quả lệnh gần nhất. Màn hình vẽ lại mỗi 100 ms, đạt yêu cầu $\le 200$ ms của \req{PR-PERF-08}. Lỗi màn hình hay UART không ảnh hưởng chức năng bảo vệ.
 
 \section{Lưu đồ giải thuật}
 \label{sec:luu-do}
 
-Các lưu đồ dùng ký hiệu theo slide Chương 5: hình chữ nhật bo góc cho điểm bắt đầu và kết thúc, hình chữ nhật cho xử lý, hình thoi cho rẽ nhánh (luôn có hai nhánh Y và N), hình bình hành cho nhập dữ liệu, hình chữ nhật có hai vạch đứng cho chương trình con đã được mô tả ở chỗ khác.
+Các lưu đồ dùng ký hiệu theo slide Chương 5: hình chữ nhật bo góc cho bắt đầu và kết thúc, hình chữ nhật cho xử lý, hình thoi cho rẽ nhánh, hình bình hành cho nhập dữ liệu, hình chữ nhật hai vạch đứng cho chương trình con.
 
-Hình~\ref{fig:ld-khoi-dong} gồm hai phần. Phần (a) là chương trình chính, chạy một lần sau reset: khởi tạo phần cứng với \net{MCU_ENABLE} ở mức LOW ngay từ đầu, đọc lý do reset và bản ghi Flash, tạo các task rồi giao quyền cho scheduler. Phần (b) là Startup Checks, do task core thực hiện qua nhiều lượt khi ở INITIALIZING.
+Hình~\ref{fig:ld-khoi-dong} là (a) chương trình chính chạy một lần sau reset, với \net{MCU_ENABLE} ở mức LOW ngay từ đầu, và (b) Startup Checks do task core thực hiện ở INITIALIZING.
 
 \begin{figure}[p]
   \centering
@@ -471,7 +278,7 @@ Hình~\ref{fig:ld-khoi-dong} gồm hai phần. Phần (a) là chương trình ch
   \label{fig:ld-khoi-dong}
 \end{figure}
 
-Hình~\ref{fig:ld-core} là vòng lặp của task core, phần thực hiện đường ngắt phần mềm. Thứ tự các bước trong vòng lặp được chọn để việc ngắt tải xảy ra sớm nhất có thể: ghi đầu ra đứng ngay sau máy trạng thái, trước các việc công bố trạng thái và ghi log có thể mất thời gian.
+Hình~\ref{fig:ld-core} là vòng lặp của task core. Ghi đầu ra đứng ngay sau máy trạng thái, trước các việc công bố trạng thái và ghi log, để tải được ngắt sớm nhất.
 
 \begin{figure}[p]
   \centering
@@ -517,7 +324,7 @@ Hình~\ref{fig:ld-core} là vòng lặp của task core, phần thực hiện đ
   \label{fig:ld-core}
 \end{figure}
 
-Hình~\ref{fig:ld-isr-ui} gồm ISR khẩn cấp và vòng lặp task ui. ISR được giữ ngắn nhất có thể: không chờ, không gọi API của RTOS; thao tác dài nhất là lập trình một ô Flash. Task ui không ghi trực tiếp vào chân nào, chỉ gửi lệnh và bản cấu hình đề nghị cho task core.
+Hình~\ref{fig:ld-isr-ui} gồm ISR khẩn cấp (ngắn nhất có thể, không chờ) và vòng lặp task ui (chỉ gửi lệnh cho task core, không ghi trực tiếp vào chân nào).
 
 \begin{figure}[htbp]
   \centering
@@ -560,7 +367,7 @@ Hình~\ref{fig:ld-isr-ui} gồm ISR khẩn cấp và vòng lặp task ui. ISR đ
     \node[dl] (e3) at (8.1,-2.6) {Đọc mức 4 nút, trạng thái công bố};
     \node[ct] (e4) at (8.1,-3.85) {Chống dội, nhận nhấn dài, lặp phím};
     \node[qd] (e5) at (8.1,-5.4) {Có sự kiện nút?};
-    \node[ct] (e6) at (11.9,-5.4) {Xử lý theo Bảng~\ref{tab:thao-tac}; gửi lệnh hoặc cấu hình};
+    \node[ct] (e6) at (11.9,-5.4) {Xử lý thao tác; gửi lệnh hoặc cấu hình};
     \node[qd] (e7) at (8.1,-7.2) {Có kết quả Apply mới?};
     \node[xl] (e8) at (11.9,-7.2) {Hiện kết quả trên menu};
     \node[xl] (e9) at (8.1,-8.8) {Cập nhật nội dung menu; báo sống; chờ đủ 5 ms};
@@ -579,15 +386,14 @@ Hình~\ref{fig:ld-isr-ui} gồm ISR khẩn cấp và vòng lặp task ui. ISR đ
   \caption{Lưu đồ (a) ISR khẩn cấp và (b) vòng lặp task ui}
   \label{fig:ld-isr-ui}
 \end{figure}
-
-\section{Timing, tài nguyên và watchdog}
+\section{Thời gian ngắt và tài nguyên}
 \label{sec:timing}
 
-\paragraph{Ngân sách ngắt phần mềm.} \req{PR-PERF-11} yêu cầu ngắt trong 10 ms kể từ khi điều kiện đạt ngưỡng (hoặc hết thời gian cho phép) đến khi tải thực sự mất điện. Bảng~\ref{tab:ngan-sach-sw} là phân bổ trường hợp xấu nhất cho ngắt theo mức. Phần firmware chiếm khoảng 6 ms, còn lại khoảng 4 ms cho mạch đo và Power Switch; Power Switch ngắt trong khoảng \qty{5,4}{\micro\second} theo mô phỏng, nên phần còn lại chủ yếu là biên dự phòng. Ngắt theo thời gian ngắn hơn, vì bộ trung bình đã đầy và chỉ còn sai lệch một lượt khi xác định thời điểm hết hạn.
+\req{PR-PERF-11} yêu cầu ngắt trong 10 ms kể từ khi điều kiện đạt ngưỡng. Bảng~\ref{tab:ngan-sach-sw} là ước lượng trường hợp xấu nhất; phần còn lại cho mạch đo và Power Switch là biên dự phòng. Con số thật sẽ được đo bằng oscilloscope ở phép thử TS-IN-04.
 
 \begin{table}[htbp]
   \centering
-  \caption{Ước lượng thời gian ngắt phần mềm theo mức}
+  \caption{Ước lượng thời gian ngắt phần mềm}
   \label{tab:ngan-sach-sw}
   \small
   \begin{tabularx}{\textwidth}{@{}Xr@{}}
@@ -595,56 +401,22 @@ Hình~\ref{fig:ld-isr-ui} gồm ISR khẩn cấp và vòng lặp task ui. ISR đ
     Thành phần & Xấu nhất \\
     \midrule
     Chờ lượt quét ADC kế tiếp & 1 ms \\
-    Trung bình 4 mẫu đạt ngưỡng (điều kiện xuất hiện dạng bậc) & 4 ms \\
+    Trung bình 4 mẫu đạt ngưỡng & 4 ms \\
     Xác nhận lượt thứ hai & 1 ms \\
-    Đánh giá, máy trạng thái, ghi GPIO & $\ll 0{,}1$ ms \\
     \midrule
     Cộng phần firmware & $\approx 6$ ms \\
-    Còn lại cho Current/Voltage Sensing và Power Switch & $\approx 4$ ms \\
+    Còn lại cho mạch đo và Power Switch & $\approx 4$ ms \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-Đây là ước lượng; toàn đường phải được đo bằng oscilloscope ở phép thử TS-IN-04. Thời gian mỗi lượt của task core chưa được đo trên board; lượt chỉ gồm vài phép nhân chia số nguyên và so sánh, nên dự kiến cỡ vài chục µs so với chu kỳ 1 ms. Đường khẩn cấp không nằm trong ngân sách này: ISR chạy trong vài µs sau cạnh tín hiệu, và thời gian ngắt quá dòng 100 µs do phần cứng bảo đảm.
-
-\paragraph{Tài nguyên.} Bảng~\ref{tab:tai-nguyen} là kết quả build Release (tối ưu kích thước). Trang Flash cuối (1 KB) được dành cho bản ghi HW\_OCP nên không dùng cho chương trình. RAM tĩnh gồm heap 10 KB của FreeRTOS, nơi cấp phát stack và khối điều khiển của 6 task cùng task idle (khoảng 8 KB), hàng đợi và stream buffer.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Tài nguyên bộ nhớ (build Release)}
-  \label{tab:tai-nguyen}
-  \small
-  \begin{tabular}{@{}lrrr@{}}
-    \toprule
-    Bộ nhớ & Dùng & Có & Tỉ lệ \\
-    \midrule
-    Flash (chương trình và hằng số) & 38.820 B & 63 KB & 60\% \\
-    RAM tĩnh (gồm heap FreeRTOS 10 KB) & 14.880 B & 20 KB & 73\% \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Stack của từng task (Bảng~\ref{tab:task}) được ước lượng tĩnh từ đồ thị gọi hàm do trình biên dịch xuất ra; chương trình không có đệ quy nên ước lượng là cận trên. Mỗi task được cấp dư so với ước lượng, ít nhất khoảng 27\% (task ui). FreeRTOS được bật kiểm tra tràn stack (phương pháp 2, so mẫu ở cuối stack mỗi lần chuyển task) và hook báo hết heap. Mức stack thực tế cao nhất (high-water mark) sẽ được đọc trên board để đối chiếu.
-
-\paragraph{Watchdog.} IWDG chạy từ dao động LSI, có tần số 30--60 kHz, nên thời hạn thực tế là 0,67--1,33 s; thiết kế lấy trường hợp xấu nhất 0,67 s. Task wdog chạy mỗi 100 ms và chỉ làm mới IWDG khi bốn task core, ui, disp và heartbeat đều đã báo sống kể từ lần làm mới trước. Task wdog có ưu tiên thấp nhất trong các task ứng dụng. Vì vậy một task bị treo, một task ưu tiên cao chiếm hết CPU, hay ngắt bị che quá lâu đều dẫn đến reset. Khoảng cách báo sống dài nhất cho phép là 400 ms (task chậm nhất, heartbeat, báo mỗi 250 ms); cộng 100 ms chu kỳ của task wdog vẫn dưới 0,67 s.
-
-Các lỗi không phục hồi được (assert, tràn stack, hết heap, HardFault, khởi tạo HAL thất bại) đi chung một đường: ghi \net{MCU_ENABLE} = LOW, bảo đảm IWDG đang chạy, che các ngắt mức 5--15 rồi chờ IWDG reset. Ngắt khẩn cấp mức 0 vẫn hoạt động trong lúc chờ. Mất thạch anh ngoài (phát hiện bằng CSS) gây ngắt NMI, cũng tắt đầu ra rồi để IWDG reset. Sau reset, firmware đọc cờ lý do reset để ghi log, chạy lại Startup Checks, và tải chỉ được bật lại khi người dùng nhấn ON.
+Bản build Release dùng 38.820 B Flash (60\% của 63 KB) và 14.880 B RAM (73\% của 20 KB, gồm 10 KB heap của FreeRTOS). Watchdog IWDG reset MCU nếu một task bị treo quá khoảng 0,67 s; mọi lỗi nặng (HardFault, tràn stack) đều tắt đầu ra trước rồi chờ watchdog reset. Sau reset, tải chỉ bật lại khi người dùng nhấn ON.
 
 \section{Kiểm thử logic trên máy tính}
 \label{sec:host-test}
 
-Vì tầng logic không phụ thuộc phần cứng, nhóm biên dịch nó bằng GCC trên máy tính cùng 7 chương trình kiểm thử: cấu hình, chống dội, định dạng số, quy đổi số đo, giám sát, máy trạng thái và menu. Các chương trình đưa vào chuỗi đầu vào giả lập (mã ADC, chuỗi mức nút, chuỗi sự kiện và thời gian) và kiểm tra quyết định đầu ra, ví dụ: dòng vượt ngưỡng chỉ thành điều kiện ngắt ở lượt thứ hai; bộ đếm thời gian dòng cao đặt lại khi rời vùng cảnh báo. Cả 7 chương trình đều đạt.
+Vì tầng logic không phụ thuộc phần cứng, nhóm biên dịch nó trên máy tính cùng 7 chương trình kiểm thử: cấu hình, chống dội, định dạng số, quy đổi số đo, giám sát, máy trạng thái và menu. Mỗi chương trình đưa vào chuỗi đầu vào giả lập và kiểm tra quyết định đầu ra, ví dụ dòng vượt ngưỡng chỉ thành điều kiện ngắt ở lượt thứ hai. Cả 7 chương trình đều đạt.
 
-Máy trạng thái có 12 kịch bản kiểm thử, bao các nhánh quan trọng nhất của Mục~\ref{sec:sm-sw}:
-\begin{itemize}
-  \item khởi động: nguồn lên chậm vẫn vào READY; \Vin{} thấp kéo dài thì hết thời gian khởi tạo; cạnh xuống của \net{POWER_GOOD_MCU} khởi động lại thời hạn 2 s;
-  \item cả ba hàng của Bảng~\ref{tab:flash-khoi-dong}, kể cả độ dài xung xóa 2 ms và thời điểm đọc lại 2 ms sau đó;
-  \item phân xử: OFF thắng ON trong cùng lượt; lệnh ON ngoài READY được báo lý do và không được lưu để tự bật sau; lỗi xuất hiện cùng lượt với lệnh ON luôn giữ đầu ra tắt;
-  \item phục hồi HW\_OCP: thành công thì đánh dấu bản ghi Flash đã xử lý; mạch chốt còn lỗi thì báo xóa thất bại, giữ bản ghi, không tự thử lại; sự cố nguồn trong lúc phục hồi thì dừng và báo nguyên nhân nguồn;
-  \item cấu hình chỉ được đổi ở READY và FAULT, kiểm tra ở cả sáu trạng thái.
-\end{itemize}
-Để chắc các kiểm thử phát hiện được lỗi, nhóm đã cố ý làm sai mã ở bốn chỗ (bỏ quy tắc OFF thắng ON, bỏ việc đánh dấu bản ghi, bỏ việc khởi động lại thời hạn, bỏ việc ghi bản ghi khi xóa lúc khởi động thất bại); cả bốn lần đều có kiểm thử báo lỗi.
+Riêng máy trạng thái có 12 kịch bản: khởi động, phân xử lệnh (OFF thắng ON, lệnh sai trạng thái bị từ chối), phục hồi sau HW\_OCP và sự cố nguồn. Để chắc kiểm thử bắt được lỗi, nhóm cố ý làm sai mã ở bốn chỗ; cả bốn lần đều có kiểm thử báo lỗi.
 
-Kiểm thử cũng phát hiện hai điểm lệch so với đặc tả. Điểm thứ nhất vi phạm \req{FR-02}: lệnh ON gửi lúc INITIALIZING bị bỏ mà không có thông báo, trong khi ở các trạng thái khác lệnh sai trạng thái đều được báo lại. Nhóm đã sửa để firmware báo ``lệnh bị từ chối do sai trạng thái'' cho cả lệnh ON và lệnh phục hồi trong lúc khởi động, và thêm kiểm thử cho trường hợp này; khi bỏ đoạn sửa, kiểm thử báo lỗi. Điểm thứ hai được để nguyên vì đầu ra vẫn tắt nên không ảnh hưởng an toàn: trong 4 ms của chuỗi xóa mạch chốt lúc khởi động, firmware không kiểm tra lại \net{POWER_GOOD_MCU}; nếu nguồn sụt đúng lúc đó, trạng thái hiện READY trong 1 ms rồi mới vào FAULT.
-
-Các kiểm thử trên là bằng chứng ở mức logic; chúng không thay được phép đo timing, ADC và tác động lên Power Switch trên board (Chương~\ref{chap:kiem-chung}).
+Kiểm thử phát hiện một chỗ vi phạm \req{FR-02}: lệnh ON lúc INITIALIZING bị bỏ qua mà không báo. Nhóm đã sửa để firmware báo ``lệnh bị từ chối do sai trạng thái'' và thêm kiểm thử cho trường hợp này. Kiểm thử trên máy tính chỉ chứng minh logic; timing, ADC và Power Switch phải đo trên board (Chương~\ref{chap:kiem-chung}).

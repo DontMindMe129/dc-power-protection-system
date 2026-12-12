@@ -2,7 +2,7 @@
 \chapter{Yêu cầu sản phẩm}
 \label{chap:yeu-cau}
 
-Chương này trình bày yêu cầu cấp sản phẩm: thiết bị phải làm gì, trong giới hạn nào, chứ chưa nói làm bằng cách nào. Mỗi yêu cầu có một mã để truy vết qua các chương sau: PR-IO cho đầu vào và đầu ra, UC cho trường hợp sử dụng, FR cho yêu cầu chức năng, PR-PERF cho chỉ tiêu hiệu năng, cùng các nhóm PR-PWR, PR-COST, PR-PHY và PR-INST cho nguồn nuôi, chi phí, kích thước và lắp đặt. Miền điện áp 5--15~V là lựa chọn đã chốt của đề tài; các chỉ tiêu còn lại là mục tiêu thiết kế, sẽ được đối chiếu với kết quả kiểm chứng ở Chương~\ref{chap:kiem-chung}. Thứ tự các mục theo mẫu biểu mẫu yêu cầu của môn học: tên và mục đích, đầu vào và đầu ra, trường hợp sử dụng, chức năng, rồi tới các yêu cầu phi chức năng gồm hiệu năng, nguồn nuôi, chi phí, kích thước, lắp đặt và chứng nhận.
+Chương này trình bày thiết bị phải làm gì và trong giới hạn nào, chưa nói làm bằng cách nào. Mỗi yêu cầu có một mã để truy vết qua các chương sau: PR-IO cho đầu vào và đầu ra, UC cho trường hợp sử dụng, FR cho chức năng, PR-PERF cho hiệu năng, PR-PWR, PR-COST, PR-PHY và PR-INST cho nguồn nuôi, chi phí, kích thước và lắp đặt. Các mục được sắp theo biểu mẫu yêu cầu của môn học.
 
 \section{Tên và mục đích sản phẩm}
 \label{sec:ten-muc-dich}
@@ -144,14 +144,10 @@ FR-07 xếp trạng thái của thiết bị vào một trong ba miền:
   \item \textit{Ngắt:} chỉ cần một trong các điều kiện: \Vin{} đạt ngưỡng ngắt thấp áp hoặc quá áp; \Vin{} ở vùng cảnh báo liên tục đến hết thời gian cho phép; \Vdrop{} đạt ngưỡng ngắt khi đầu ra bật; \Iload{} vượt ngưỡng ngắt quá dòng hoặc ở vùng cảnh báo dòng cao đến hết thời gian cho phép; hoặc bảo vệ quá dòng nhanh bằng phần cứng (HW\_OCP) tác động.
 \end{itemize}
 
-Miền ngắt được ưu tiên khi đồng thời có cảnh báo. Thời gian cho phép được tính riêng cho thấp áp, quá áp và dòng cao, theo từng khoảng liên tục, và đặt lại khi điều kiện tương ứng không còn. Đạt điều kiện ngắt theo mức thì thiết bị ngắt ngay, không chờ thời gian cho phép.
-
-Dòng khởi động của tải không được đối xử riêng: nó dùng chung ngưỡng và thời gian cho phép với dòng tăng cao trong lúc vận hành. Cách làm này giữ cho quy tắc bảo vệ đơn giản và không mở ra kẽ hở ``đang khởi động nên không ngắt''. HW\_OCP tác động độc lập với các quy tắc trên.
+Miền ngắt được ưu tiên khi đồng thời có cảnh báo. Thời gian cho phép được tính riêng cho từng điều kiện và đặt lại khi điều kiện hết. Dòng khởi động của tải dùng chung ngưỡng với dòng lúc vận hành, không có ngoại lệ ``đang khởi động nên không ngắt''.
 
 \section{Yêu cầu phi chức năng}
 \label{sec:phi-chuc-nang}
-
-Yêu cầu chức năng nói thiết bị làm gì với mỗi đầu vào; yêu cầu phi chức năng đặt giới hạn cho cách làm đó: nhanh và chính xác tới đâu, tốn bao nhiêu, lớn bao nhiêu, dùng ở đâu.
 
 \subsection{Hiệu năng và cơ sở lựa chọn}
 \label{sec:perf}
@@ -192,12 +188,7 @@ Bảng~\ref{tab:perf} là các chỉ tiêu hiệu năng. PR-PERF-01 đến PR-PE
 \end{longtable}
 \endgroup
 
-\paragraph{Phạm vi nguồn và tải.} Miền 5--15~V là khoảng điện áp nhóm chọn để thiết kế. Các giới hạn dòng được suy ra từ ba nhóm tải dự định dùng để kiểm thử:
-\begin{itemize}
-  \item tải ổn định, dòng liên tục đến 1~A;
-  \item tải có dòng khởi động cao, dòng vận hành đến 1~A, dòng khởi động có thể lên tới 2~A với thời gian trên 1~A không quá 1~s;
-  \item tải có dòng biến thiên trong miền đến 1~A, các đợt vượt 1~A nằm trong giới hạn 2~A, tối đa 1~s.
-\end{itemize}
+\paragraph{Phạm vi nguồn và tải} Các giới hạn dòng được suy ra từ những loại tải dự định dùng: tải ổn định đến 1~A, và tải có dòng khởi động hoặc dòng biến thiên lên tới 2~A trong không quá 1~s.
 
 Hình~\ref{fig:mien-dong} đặt các giới hạn dòng lên cùng một trục. Ngưỡng HW\_OCP phải lớn hơn 2~A để không ngắt nhầm dòng ngắn hạn hợp lệ của PR-PERF-03; giữa 2~A và 2,5~A là khoảng dành cho dung sai của mạch so sánh. Các ngưỡng cảnh báo và ngưỡng ngắt do người dùng cấu hình nằm bên trong các giới hạn này và được firmware xử lý; HW\_OCP là lớp bảo vệ cuối, tác động bằng phần cứng và nhanh hơn firmware khoảng hai bậc (100~µs so với 10~ms).
 
@@ -223,9 +214,9 @@ Hình~\ref{fig:mien-dong} đặt các giới hạn dòng lên cùng một trục
   \label{fig:mien-dong}
 \end{figure}
 
-\paragraph{Sai số đo.} \Vdrop{} được tính từ hai kênh đo điện áp, nên sai số ±0,1~V của PR-PERF-07 bằng tổng sai số ±0,05~V của hai kênh \Vin{} và \Vload.
+\paragraph{Sai số đo} \Vdrop{} được tính từ hai kênh đo điện áp, nên sai số ±0,1~V của PR-PERF-07 bằng tổng sai số ±0,05~V của hai kênh \Vin{} và \Vload.
 
-\paragraph{Mức sụt áp chấp nhận được.} Thiết bị nằm nối tiếp trên đường công suất nên luôn gây một lượng sụt áp. Lấy mức nguồn thấp nhất là 5~V, nhóm đặt mục tiêu sụt áp không quá 4\% ở dòng liên tục lớn nhất, tức 0,2~V tại 1~A (PR-PERF-12), và không quá 8\% ở dòng ngắn hạn lớn nhất, tức 0,4~V tại 2~A (PR-PERF-13).
+\paragraph{Mức sụt áp chấp nhận được} Thiết bị nằm nối tiếp trên đường công suất nên luôn gây một lượng sụt áp. Lấy mức nguồn thấp nhất là 5~V, nhóm đặt mục tiêu sụt áp không quá 4\% ở dòng liên tục lớn nhất, tức 0,2~V tại 1~A (PR-PERF-12), và không quá 8\% ở dòng ngắn hạn lớn nhất, tức 0,4~V tại 2~A (PR-PERF-13).
 
 \subsection{Nguồn nuôi, chi phí, kích thước và lắp đặt}
 \label{sec:rang-buoc}
@@ -280,7 +271,7 @@ Product Requirements không đặt yêu cầu về chứng nhận an toàn hay t
 
 Trước khi chuyển sang thiết kế, bộ yêu cầu được rà theo năm tiêu chí của môn học.
 
-\paragraph{Tính đúng đắn.} Mỗi yêu cầu chức năng phải phục vụ ít nhất một trường hợp sử dụng, tức là có lý do tồn tại từ phía người dùng. Bảng~\ref{tab:fr-uc} cho thấy cả mười một yêu cầu chức năng đều thỏa điều kiện này, và ngược lại, trường hợp sử dụng nào cũng có yêu cầu chức năng thực hiện nó.
+\paragraph{Tính đúng đắn} Mỗi yêu cầu chức năng phải phục vụ ít nhất một trường hợp sử dụng, tức là có lý do tồn tại từ phía người dùng. Bảng~\ref{tab:fr-uc} cho thấy cả mười một yêu cầu chức năng đều thỏa điều kiện này, và ngược lại, trường hợp sử dụng nào cũng có yêu cầu chức năng thực hiện nó.
 
 \begin{table}[htbp]
   \centering
@@ -305,33 +296,10 @@ Trước khi chuyển sang thiết kế, bộ yêu cầu được rà theo năm 
   \end{tabular}
 \end{table}
 
-\paragraph{Tính nhất quán.} Các yêu cầu không được mâu thuẫn nhau hoặc mô tả cùng một chức năng theo hai cách. Ba điểm dễ mâu thuẫn nhất đã được đối chiếu. Thứ nhất, ngưỡng và thời gian do người dùng cấu hình phải nằm trong giới hạn chung của thiết bị: FR-01 từ chối cấu hình vượt giới hạn, và PR-PERF-03 yêu cầu cấu hình không cho phép vận hành vượt 2~A trong 1~s. Thứ hai, ngưỡng HW\_OCP (PR-PERF-09) đặt trên 2~A nên không ngắt dòng ngắn hạn hợp lệ của PR-PERF-03. Thứ ba, điều kiện ``chỉ xét \Vdrop{} khi đầu ra bật'' được ghi giống nhau ở FR-07, ở định nghĩa các miền vận hành và ở PR-PERF-07.
+\paragraph{Tính nhất quán} Các yêu cầu không được mâu thuẫn nhau hoặc mô tả cùng một chức năng theo hai cách. Ba điểm dễ mâu thuẫn nhất đã được đối chiếu. Thứ nhất, ngưỡng và thời gian do người dùng cấu hình phải nằm trong giới hạn chung của thiết bị: FR-01 từ chối cấu hình vượt giới hạn, và PR-PERF-03 yêu cầu cấu hình không cho phép vận hành vượt 2~A trong 1~s. Thứ hai, ngưỡng HW\_OCP (PR-PERF-09) đặt trên 2~A nên không ngắt dòng ngắn hạn hợp lệ của PR-PERF-03. Thứ ba, điều kiện ``chỉ xét \Vdrop{} khi đầu ra bật'' được ghi giống nhau ở FR-07, ở định nghĩa các miền vận hành và ở PR-PERF-07.
 
-\paragraph{Tính đầy đủ.} Bộ yêu cầu có đủ các mục của biểu mẫu yêu cầu trong môn học (Bảng~\ref{tab:bieu-mau}).
+\paragraph{Tính đầy đủ} Bộ yêu cầu có đủ các mục của biểu mẫu yêu cầu trong môn học: tên và mục đích, đầu vào và đầu ra, trường hợp sử dụng, chức năng, hiệu năng, chi phí, nguồn nuôi, kích thước, lắp đặt và chứng nhận (Mục~\ref{sec:ten-muc-dich}--\ref{sec:chung-nhan}).
 
-\begin{table}[htbp]
-  \centering
-  \caption{Đối chiếu bộ yêu cầu với biểu mẫu yêu cầu của môn học}
-  \label{tab:bieu-mau}
-  \small
-  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X l@{}}
-    \toprule
-    Mục của biểu mẫu & Nội dung trong bộ yêu cầu & Mục báo cáo \\
-    \midrule
-    Tên, mục đích & Tên sản phẩm, phạm vi sử dụng & \ref{sec:ten-muc-dich} \\
-    Đầu vào và đầu ra & \req{PR-IO-01}--\req{PR-IO-04}, thông số cấu hình & \ref{sec:io} \\
-    Trường hợp sử dụng & \req{UC-01}--\req{UC-07} & \ref{sec:use-case} \\
-    Chức năng & \req{FR-01}--\req{FR-11}, các miền vận hành & \ref{sec:fr} \\
-    Hiệu năng & \req{PR-PERF-01}--\req{PR-PERF-13} & \ref{sec:perf} \\
-    Chi phí sản xuất & \req{PR-COST-01}, \req{PR-COST-02} & \ref{sec:rang-buoc} \\
-    Nguồn nuôi & \req{PR-PWR-01}--\req{PR-PWR-04} & \ref{sec:rang-buoc} \\
-    Kích thước, khối lượng & \req{PR-PHY-01}--\req{PR-PHY-04} & \ref{sec:rang-buoc} \\
-    Lắp đặt & \req{PR-INST-01}--\req{PR-INST-05} & \ref{sec:rang-buoc} \\
-    Chứng nhận & Không yêu cầu với mẫu thử & \ref{sec:chung-nhan} \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\paragraph{Tính khả thi} Yêu cầu phải làm được với kiến thức, công nghệ, ngân sách và thời gian của nhóm. Tính khả thi về kỹ thuật được kiểm tra ở bước thiết kế phần cứng bằng tính toán trường hợp xấu nhất; ví dụ ngưỡng HW\_OCP thiết kế danh định khoảng 2,25~A, xét đủ dung sai linh kiện nằm trong 2,13--2,39~A, vẫn trong giới hạn của PR-PERF-09 (chi tiết ở mục~\ref{sec:hw-ocp}). Linh kiện được chọn từ các nhà cung cấp trong nước.
 
-\paragraph{Tính khả thi.} Yêu cầu phải làm được với kiến thức, công nghệ, ngân sách và thời gian của nhóm. Tính khả thi về kỹ thuật được kiểm tra ở bước thiết kế phần cứng bằng tính toán trường hợp xấu nhất; ví dụ ngưỡng HW\_OCP thiết kế danh định khoảng 2,25~A, xét đủ dung sai linh kiện nằm trong 2,13--2,39~A, vẫn trong giới hạn của PR-PERF-09 (chi tiết ở mục~\ref{sec:hw-ocp}). Linh kiện được chọn từ các nhà cung cấp trong nước.
-
-\paragraph{Tính kiểm chứng được.} Mỗi yêu cầu phải viết sao cho thử được. Ngay từ lúc lập yêu cầu, mỗi nhóm đã có phương pháp kiểm chứng dự kiến: yêu cầu chức năng được thử theo các trường hợp sử dụng; sai số đo được so với thiết bị đo tham chiếu; ngưỡng và thời gian ngắt được đo trên mạch; chi phí, kích thước và khối lượng được tổng hợp từ BOM, hóa đơn và phép đo trực tiếp. Điều kiện thử và tiêu chí đạt cụ thể nằm trong Test Specification và được trình bày ở Chương~\ref{chap:kiem-chung}.
+\paragraph{Tính kiểm chứng được} Mỗi yêu cầu phải viết sao cho thử được. Ngay từ lúc lập yêu cầu, mỗi nhóm đã có phương pháp kiểm chứng dự kiến: yêu cầu chức năng được thử theo các trường hợp sử dụng; sai số đo được so với thiết bị đo tham chiếu; ngưỡng và thời gian ngắt được đo trên mạch; chi phí, kích thước và khối lượng được tổng hợp từ BOM, hóa đơn và phép đo trực tiếp. Điều kiện thử và tiêu chí đạt cụ thể nằm trong Test Specification và được trình bày ở Chương~\ref{chap:kiem-chung}.
