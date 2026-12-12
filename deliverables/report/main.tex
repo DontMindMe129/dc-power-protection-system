@@ -56,6 +56,16 @@
 \newcommand{\Vprot}{\ensuremath{V_\mathrm{protected}}}
 % Tên net, tín hiệu trong schematic và tên trong code: chữ đơn cách
 \newcommand{\net}[1]{\texttt{\detokenize{#1}}}
+% Cho phép xuống dòng sau dấu gạch dưới trong tên tín hiệu dài.
+\ExplSyntaxOn
+\cs_new_protected:Npn \__net_fmt:n #1
+  {
+    \tl_set:Ne \l_tmpa_tl { \tl_to_str:n {#1} }
+    \tl_replace_all:NVn \l_tmpa_tl \c_underscore_str { \c_underscore_str \allowbreak }
+    \texttt { \l_tmpa_tl }
+  }
+\RenewDocumentCommand { \net } { m } { \__net_fmt:n {#1} }
+\ExplSyntaxOff
 % Mã yêu cầu, mã phép thử
 \newcommand{\req}[1]{\textsf{#1}}
 % Đánh dấu phần chưa viết hoặc còn thiếu thông tin
@@ -63,6 +73,12 @@
 \newcommand{\chuaviet}{\textcolor{gray}{\textit{(Chưa viết.)}}}
 
 % ---------- Liên kết (nạp sau cùng) ----------
+\usepackage[autostyle=false,style=english]{csquotes}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\addbibresource{refs.bib}
+\DeclareLanguageMapping{vietnamese}{english}
+\setcounter{biburlnumpenalty}{9000}\setcounter{biburllcpenalty}{7000}\setcounter{biburlucpenalty}{8000}
+\DefineBibliographyStrings{vietnamese}{url={Địa chỉ}, version={phiên bản}, december={tháng 12}}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Hệ thống giám sát và bảo vệ đường nguồn DC},pdfauthor={Nhóm 18 - L01}}
 
@@ -85,6 +101,7 @@
 \input{sections/05-firmware}
 \input{sections/06-kiem-chung}
 \input{sections/07-ket-luan}
+\input{sections/tai-lieu}
 
 \appendix
 \input{sections/phu-luc}

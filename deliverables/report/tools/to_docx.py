@@ -11,6 +11,7 @@ Các bước:
 3. Tạo file Word mẫu (mkref.py), chạy pandoc, rồi postprocess.ps1.
 
 Dùng: python tools/to_docx.py [--pdf]   (--pdf: xuất thêm build/docx/bao-cao-word.pdf để xem)
+Ảnh trong figures/ được chép sang; trang PDF (như schematic.pdf) được chuyển thành PNG.
 Bìa, mục lục, danh mục hình/bảng làm trong Word.
 """
 import os, re, shutil, struct, subprocess, sys
@@ -90,6 +91,70 @@ def tikz_to_png(m):
     return '\\includegraphics[width=%.2fcm]{%s.png}' % (width, name)
 
 
+FIG = os.path.join(R, 'figures')
+GFX = re.compile(r'\\includegraphics(\[[^]]*\])?\{([^}]*)\}')
+
+
+def figure_file(m):
+    """Ảnh trong figures/: PNG chép sang build/docx; trang PDF chuyển thành PNG."""
+    opts, name = m.group(1) or '', m.group(2)
+    if re.match(r'fig\d+\.png$', name):          # hình TikZ vừa xuất
+        return m.group(0)
+    page = re.search(r'page=(\d+)', opts)
+    if name.endswith('.pdf'):
+        n = page.group(1) if page else '1'
+        out = f'{os.path.splitext(name)[0]}-p{n}'
+        subprocess.run(['pdftoppm', '-r', '150', '-png', '-singlefile', '-f', n, '-l', n,
+                        os.path.join(FIG, name), os.path.join(OUT, out)], check=True)
+        return '\\includegraphics[width=16cm]{%s.png}' % out
+    shutil.copy(os.path.join(FIG, name), os.path.join(OUT, name))
+    return '\\includegraphics[width=14cm]{%s}' % name
+
+
+# Trích dẫn: số thứ tự lấy theo build/main.bbl (biblatex, sorting=none), nội dung lấy từ refs.bib.
+BBL = os.path.join(R, 'build', 'main.bbl')
+CITE_NO = {}
+if os.path.exists(BBL):
+    for k in re.findall(r'\\entry\{([^}]*)\}', open(BBL, encoding='utf8').read()):
+        CITE_NO.setdefault(k, len(CITE_NO) + 1)
+
+
+def cite_text(m):
+    ns = sorted(CITE_NO.get(k.strip(), 0) for k in m.group(1).split(','))
+    parts, i = [], 0
+    while i < len(ns):
+        j = i
+        while j + 1 < len(ns) and ns[j + 1] == ns[j] + 1:
+            j += 1
+        parts.append(f'[{ns[i]}]' if j - i < 2 else f'[{ns[i]}]--[{ns[j]}]')
+        if 0 < j - i < 2:
+            parts.append(f'[{ns[j]}]')
+        i = j + 1
+    return ', '.join(parts)
+
+
+def bibliography(_m):
+    bib = open(os.path.join(R, 'refs.bib'), encoding='utf8').read()
+    ent = {}
+    for key, body in re.findall(r'@\w+\{([^,]+),(.*?)\n\}', bib, flags=re.S):
+        f = {k: v.replace('{', '').replace('}', '') for k, v in
+             re.findall(r'(\w+)\s*=\s*\{((?:[^{}]|\{[^{}]*\})*)\}', body)}
+        bits = [f.get('author', ''), '\\textit{' + f.get('title', '') + '}']
+        if 'version' in f:
+            bits.append('phiên bản ' + f['version'])
+        bits += [f[k] for k in ('howpublished', 'note') if k in f]
+        d = f.get('date', f.get('year', ''))
+        d = re.sub(r'^(\d{4})-(\d{2})$', lambda x: f'tháng {int(x.group(2))} {x.group(1)}', d).replace('/', '--')
+        if d:
+            bits.append(d)
+        line = ', '.join(b for b in bits if b) + '.'
+        if 'url' in f:
+            line += ' Địa chỉ: \\url{' + f['url'] + '}'
+        ent[key] = line
+    rows = sorted((n, k) for k, n in CITE_NO.items())
+    return '\\chapter*{Tài liệu tham khảo}\n\n' + '\n\n'.join(f'[{n}] {ent.get(k, k)}' for n, k in rows) + '\n'
+
+
 os.makedirs(OUT, exist_ok=True)
 for ch in ORDER:
     if ch == '\\appendix':
@@ -99,8 +164,11 @@ for ch in ORDER:
     src = src.replace('\\paragraph{', '\\paragraph*{')
     src = re.sub(r'\\begin\{(longtable|tabularx\}\{\\textwidth|tabular)\}\{((?:[^{}]|\{[^{}]*\})*)\}', fix_spec, src)
     src = TIKZ.sub(tikz_to_png, src)
+    src = GFX.sub(figure_file, src)
     src = re.sub(r'\\endfirsthead.*?\\endhead', r'\\endhead', src, flags=re.S)
     src = re.sub(r'\\net\{([^}]*)\}', r'\\texttt{\1}', src)
+    src = re.sub(r'~?\\cite\{([^}]*)\}', lambda m: '~' + cite_text(m), src)
+    src = re.sub(r'\\printbibliography(\[[^]]*\])?', bibliography, src)
     open(os.path.join(OUT, ch + '.tex'), 'w', encoding='utf8').write(src)
 
 body = ('\\documentclass{report}\n' + '\n'.join(macros) + '\n\\begin{document}\n'
