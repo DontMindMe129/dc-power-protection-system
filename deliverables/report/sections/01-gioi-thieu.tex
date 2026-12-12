@@ -17,21 +17,17 @@ Sản phẩm là \emph{hệ thống giám sát và bảo vệ đường nguồn 
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[
-      font=\small,
-      khoi/.style={draw, minimum width=3.2cm, minimum height=1.3cm, align=center},
-      congsuat/.style={-{Stealth[length=3mm]}, line width=1.6pt},
-      thongtin/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, thin},
-    ]
-    \node[khoi] (nguon) at (0,0) {Nguồn DC\\ngoài\\(5--15 V)};
-    \node[khoi, line width=1pt, minimum width=3.8cm] (ht) at (5.6,0) {Hệ thống giám sát\\và bảo vệ};
-    \node[khoi] (tai) at (11.2,0) {Tải DC\\ngoài\\(đến 1 A liên tục)};
-    \node[khoi] (nd) at (5.6,3.2) {Người dùng};
-    \draw[congsuat] (nguon) -- node[above, pos=0.4, font=\footnotesize] {công suất} (ht);
-    \draw[congsuat] (ht) -- node[above, pos=0.6, font=\footnotesize] {công suất} (tai);
-    \draw[thongtin] (nd) -- node[right, align=left, font=\footnotesize] {lệnh, cấu hình (nút nhấn)\\giá trị đo, trạng thái (màn hình)} (ht);
-    \node[draw, dashed, inner xsep=10pt, inner ysep=12pt, fit=(ht),
-          label={[font=\footnotesize]below:Phạm vi thiết kế}] {};
+  \begin{tikzpicture}[hinh, node distance=2.4cm]
+    \node[khoi, minimum width=3.2cm, minimum height=1.3cm] (nguon) {Nguồn DC\\(5--15 V)};
+    \node[khoi, minimum width=3.6cm, minimum height=1.3cm, line width=1pt, right=of nguon] (ht) {Hệ thống giám sát\\và bảo vệ};
+    \node[khoi, minimum width=3.2cm, minimum height=1.3cm, right=of ht] (tai) {Tải DC\\(đến 1 A liên tục)};
+    \node[khoi, minimum width=3.6cm, above=1.9cm of ht] (nd) {Người dùng};
+    \draw[congsuat] (nguon) -- node[nhan, above] {công suất} (ht);
+    \draw[congsuat] (ht) -- node[nhan, above] {công suất} (tai);
+    \draw[tin] ([xshift=-6mm]nd.south) -- node[nhan, left] {lệnh, cấu hình\\(nút nhấn)} ([xshift=-6mm]ht.north);
+    \draw[tin] ([xshift=6mm]ht.north) -- node[nhan, right] {giá trị đo, trạng thái\\(màn hình)} ([xshift=6mm]nd.south);
+    \node[ranhgioi, inner xsep=4mm, inner ysep=4mm, fit=(ht),
+          label={[nhan]below:Phạm vi thiết kế}] {};
   \end{tikzpicture}
   \caption{Ngữ cảnh và ranh giới của hệ thống}
   \label{fig:ngu-canh}
@@ -60,38 +56,37 @@ Nhóm làm theo quy trình thiết kế hệ thống nhúng của môn học~\ci
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[
-      font=\small,
-      buoc/.style={draw, minimum width=4.4cm, minimum height=0.9cm, align=center},
-      nhanh/.style={draw, minimum width=3.6cm, minimum height=1.1cm, align=center},
-      chuong/.style={font=\footnotesize\itshape, text=black!70},
-      ->, >={Stealth[length=2.2mm]},
+  \begin{tikzpicture}[hinh,
+      buoc/.style={khoi, minimum width=5.4cm, minimum height=0.95cm},
+      nhanh/.style={khoi, minimum width=3.9cm, minimum height=1.15cm},
+      chuong/.style={nhan, anchor=west, font=\footnotesize\itshape},
     ]
     \node[buoc] (yc) at (0,0) {Xác định yêu cầu};
-    \node[buoc] (dt) at (0,-1.5) {Đặc tả hệ thống\\(5 tài liệu đặc tả)};
-    \node[buoc] (pc) at (0,-3.0) {Phân chia hệ thống\\(phần cứng / phần mềm / giao diện)};
-    \node[nhanh] (hw) at (-4.4,-4.7) {Thiết kế phần cứng\\{\footnotesize\itshape\color{black!70}Chương~\ref{chap:phan-cung}}};
-    \node[nhanh] (ui) at (0,-4.7) {Thiết kế giao diện\\{\footnotesize\itshape\color{black!70}Mục~\ref{sec:giao-tiep}}};
-    \node[nhanh] (sw) at (4.4,-4.7) {Phát triển phần mềm\\{\footnotesize\itshape\color{black!70}Chương~\ref{chap:firmware}}};
-    \node[buoc] (tk) at (0,-6.4) {Tích hợp và kiểm thử};
-    \node[draw, diamond, aspect=2.2, inner sep=1pt, align=center] (dat) at (0,-8.0) {Đạt yêu cầu?};
-    \node[buoc, rounded corners] (xong) at (0,-9.6) {Hoàn thành};
-    \draw (yc) -- (dt);
-    \draw (dt) -- (pc);
-    \draw (pc.south) -- ++(0,-0.35) -| (hw.north);
-    \draw (pc) -- (ui);
-    \draw (pc.south) -- ++(0,-0.35) -| (sw.north);
-    \draw (hw.south) |- ($(tk.north)+(0,0.35)$) -- (tk.north);
-    \draw (ui) -- (tk);
-    \draw (sw.south) |- ($(tk.north)+(0,0.35)$);
-    \draw (tk) -- (dat);
-    \draw (dat) -- node[right, font=\footnotesize] {Có} (xong);
-    \draw (dat.west) -- node[above, font=\footnotesize] {Không} ++(-5.4,0) |- (dt.west);
-    \node[chuong, right=2mm of yc] {Chương~\ref{chap:yeu-cau}};
-    \node[chuong, right=2mm of dt] {Chương~\ref{chap:yeu-cau}--\ref{chap:kiem-chung}};
-    \node[chuong, right=2mm of pc] {Mục~\ref{sec:phan-chia}};
-    \node[chuong, right=2mm of tk] {Chương~\ref{chap:kiem-chung}};
-    \node[chuong, right=4mm of dat] {Chương~\ref{chap:ket-luan}};
+    \node[buoc] (dt) at (0,-1.6) {Đặc tả hệ thống (5 tài liệu)};
+    \node[buoc] (pc) at (0,-3.2) {Phân chia phần cứng,\\phần mềm, giao diện};
+    \node[nhanh] (hw) at (-4.5,-5.2) {Thiết kế phần cứng\\{\footnotesize\itshape Chương~\ref{chap:phan-cung}}};
+    \node[nhanh] (ui) at (0,-5.2) {Thiết kế giao diện\\{\footnotesize\itshape Mục~\ref{sec:giao-tiep}}};
+    \node[nhanh] (sw) at (4.5,-5.2) {Phát triển phần mềm\\{\footnotesize\itshape Chương~\ref{chap:firmware}}};
+    \node[buoc] (tk) at (0,-7.2) {Tích hợp và kiểm thử};
+    \node[draw, diamond, aspect=2.6, inner sep=1pt, fill=white] (dat) at (0,-8.9) {Đạt yêu cầu?};
+    \node[buoc, rounded corners=0.45cm, minimum width=3.4cm] (xong) at (0,-10.6) {Hoàn thành};
+    \draw[tin] (yc) -- (dt);
+    \draw[tin] (dt) -- (pc);
+    % Tách ba nhánh song song rồi gộp lại
+    \draw (pc.south) -- (0,-4.15);
+    \draw (-4.5,-4.15) -- (4.5,-4.15);
+    \foreach \x/\n in {-4.5/hw, 0/ui, 4.5/sw} \draw[tin] (\x,-4.15) -- (\n.north);
+    \foreach \x/\n in {-4.5/hw, 0/ui, 4.5/sw} \draw (\n.south) -- (\x,-6.25);
+    \draw (-4.5,-6.25) -- (4.5,-6.25);
+    \draw[tin] (0,-6.25) -- (tk.north);
+    \draw[tin] (tk) -- (dat);
+    \draw[tin] (dat) -- node[yn, right] {Có} (xong);
+    \draw[tin] (dat.west) -- node[yn, above, pos=0.5] {Không} (-6.9,-8.9) |- (dt.west);
+    \node[chuong] at (3.05,0) {Chương~\ref{chap:yeu-cau}};
+    \node[chuong] at (3.05,-1.6) {Chương~\ref{chap:yeu-cau}--\ref{chap:kiem-chung}};
+    \node[chuong] at (3.05,-3.2) {Mục~\ref{sec:phan-chia}};
+    \node[chuong] at (3.05,-7.2) {Chương~\ref{chap:kiem-chung}};
+    \node[chuong] at (3.05,-8.9) {Chương~\ref{chap:ket-luan}};
   \end{tikzpicture}
   \caption{Quy trình thiết kế hệ thống nhúng áp dụng cho đề tài và chương tương ứng trong báo cáo}
   \label{fig:quy-trinh}
@@ -119,7 +114,6 @@ Tại thời điểm viết báo cáo, nhóm đã hoàn thành các bước từ
     \midrule
     Nguyễn Tuấn Minh & 2412108 & \canbosung{} & \canbosung{} \\
     Nguyễn Quang Khải & 2411556 & \canbosung{} & \canbosung{} \\
-    Trần Hoàng Gia Hưng & 2633019 & \canbosung{} & \canbosung{} \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -135,4 +129,4 @@ Tại thời điểm viết báo cáo, nhóm đã hoàn thành các bước từ
 \section{Cấu trúc báo cáo}
 \label{sec:cau-truc}
 
-Phần còn lại của báo cáo đi theo thứ tự của quy trình ở Hình~\ref{fig:quy-trinh}. Chương~\ref{chap:yeu-cau} trình bày yêu cầu sản phẩm: use case, yêu cầu chức năng, yêu cầu phi chức năng và việc kiểm tra tính hợp lệ của bộ yêu cầu. Chương~\ref{chap:thiet-ke-he-thong} phân tích các vấn đề thiết kế của đề tài, rồi trình bày kiến trúc hệ thống, giao tiếp giữa các khối, cách phân chia nhiệm vụ giữa phần cứng, phần mềm và giao diện, cùng máy trạng thái. Chương~\ref{chap:phan-cung} đi vào thiết kế phần cứng, từ phân bổ ngân sách sai số và thời gian, chọn vi điều khiển, tới tính toán từng khối và bố trí PCB. Chương~\ref{chap:firmware} mô tả kiến trúc firmware trên FreeRTOS, cách giám sát và bảo vệ, cùng các lưu đồ giải thuật. Chương~\ref{chap:kiem-chung} đối chiếu từng yêu cầu với phép thử, trình bày kết quả mô phỏng, kiểm thử logic và kế hoạch thử trên mẫu thử. Chương~\ref{chap:ket-luan} đánh giá mức độ đáp ứng yêu cầu, nêu hạn chế và hướng phát triển. Phụ lục gồm sơ đồ nguyên lý, danh mục linh kiện và danh sách phép thử kèm yêu cầu tương ứng; bảng gán chân MCU nằm ở Chương~\ref{chap:phan-cung}.
+Phần còn lại của báo cáo đi theo thứ tự của quy trình ở Hình~\ref{fig:quy-trinh}. Chương~\ref{chap:yeu-cau} trình bày yêu cầu sản phẩm: use case, yêu cầu chức năng, yêu cầu phi chức năng và việc kiểm tra tính hợp lệ của bộ yêu cầu. Chương~\ref{chap:thiet-ke-he-thong} phân tích các vấn đề thiết kế của đề tài, rồi trình bày kiến trúc hệ thống, giao tiếp giữa các khối, cách phân chia nhiệm vụ giữa phần cứng, phần mềm và giao diện, cùng máy trạng thái. Chương~\ref{chap:phan-cung} đi vào thiết kế phần cứng, từ phân bổ ngân sách sai số và thời gian, chọn vi điều khiển, tới tính toán từng khối và bố trí PCB. Chương~\ref{chap:firmware} mô tả kiến trúc firmware trên FreeRTOS, cách giám sát và bảo vệ, cùng các lưu đồ giải thuật. Chương~\ref{chap:kiem-chung} đối chiếu từng yêu cầu với phép thử, trình bày kết quả mô phỏng, kiểm thử logic và kế hoạch thử trên mẫu thử. Chương~\ref{chap:ket-luan} đánh giá mức độ đáp ứng yêu cầu, nêu hạn chế và hướng phát triển. Phụ lục gồm sơ đồ nguyên lý và danh mục linh kiện; bảng gán chân MCU nằm ở Chương~\ref{chap:phan-cung}.

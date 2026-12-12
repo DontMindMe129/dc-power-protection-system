@@ -44,76 +44,62 @@ Hình~\ref{fig:so-do-khoi} là sơ đồ khối của thiết bị. Đường c�
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[
-      font=\footnotesize,
-      khoi/.style={draw, minimum width=2.2cm, minimum height=0.9cm, align=center, fill=white},
-      ngoai/.style={khoi, minimum width=1.5cm},
-      cs/.style={line width=1.8pt, -{Stealth[length=3mm]}},
-      nuoi/.style={line width=1.4pt, red!80!black, -{Stealth[length=2.6mm]}},
-      tin/.style={-{Stealth[length=1.8mm]}},
-      nhan/.style={font=\scriptsize, inner sep=1pt},
-    ]
-    % Đường công suất
-    \node[ngoai] (src) at (0,0) {Nguồn DC};
+  \begin{tikzpicture}[hinh, doc/.style={nhan, rotate=90, anchor=south}]
+    % Đường công suất (hàng giữa)
+    \node[ngoai, minimum width=1.3cm] (src) at (-0.4,0) {Nguồn\\DC};
     \node[khoi] (ip) at (2.9,0) {Input\\Protection};
-    \node[khoi] (cs) at (6.6,0) {Current\\Sensing};
-    \node[khoi] (sw) at (10.4,0) {Power\\Switch};
-    \node[ngoai] (load) at (14.3,0) {Tải};
-    \draw[cs] (src) -- (ip);
-    \draw[cs] (ip) -- (cs);
-    \draw[cs] (cs) -- (sw);
-    \draw[cs] (sw) -- (load);
-    % Nguồn nuôi
-    \node[khoi, minimum width=2.4cm] (icps) at (4.4,7.4) {Internal Control\\Power Supply};
-    \draw[cs] (4.7,0) -- (4.7,6.95);
-    \fill (4.7,0) circle (2pt);
-    % Các khối tín hiệu
-    \node[khoi] (sup) at (2.9,4.6) {Power\\Supervisor};
-    \node[khoi, minimum width=1.8cm] (vin) at (5.85,2.5) {V\textsubscript{in}\\Sensing};
-    \node[khoi, minimum width=2.0cm] (ocp) at (8.5,2.5) {HW\\OCP};
-    \node[khoi, minimum width=1.8cm] (vld) at (12.4,2.5) {V\textsubscript{load}\\Sensing};
-    \node[khoi, minimum width=1.8cm, minimum height=4.2cm, line width=1pt] (mcu) at (9.4,6.6) {MCU};
-    \node[khoi, minimum width=1.6cm] (disp) at (12.2,7.4) {Display};
-    \node[khoi, minimum width=1.8cm] (btn) at (6.6,9.9) {Buttons};
-    \node[ngoai] (user) at (0,9.9) {Người\\dùng};
-    % Nuôi MCU
-    \draw[nuoi] (4.4,7.85) -- (4.4,9.2) -- (9.0,9.2) -- (9.0,8.7);
-    \node[nhan, red!80!black, below] at (6.9,9.2) {\net{V_CTRL_5V}};
-    % Đo điện áp
-    \fill (1.35,0) circle (2pt);
-    \draw[tin] (1.35,0) -- (1.35,1.2) -- (5.85,1.2) -- (vin.south);
-    \fill (12.4,0) circle (2pt);
-    \draw[tin] (12.4,0) -- (vld.south);
-    \draw[tin] (vin.north) -- (5.85,7.6) -- (8.5,7.6) node[nhan, pos=0.5, above] {V\textsubscript{in}};
-    \draw[tin] (vld.north) -- (12.4,5.3) -- (10.3,5.3) node[nhan, pos=0.5, above] {V\textsubscript{load}};
-    % Dòng
-    \draw[tin] (7.2,0.45) -- (7.2,6.6) -- (8.5,6.6) node[nhan, pos=0.5, above] {I\textsubscript{load}};
-    \fill (7.2,2.5) circle (1.6pt);
-    \draw[tin] (7.2,2.5) -- (ocp.west);
-    % HW_OCP
-    \draw[tin] (8.2,2.95) -- (8.2,5.9) -- (8.5,5.9);
-    \node[nhan, rotate=90, anchor=north] at (8.2,3.65) {OC\_FAULT};
-    \draw[tin] (9.0,4.5) -- (9.0,2.95) node[nhan, pos=0.35, right] {CLEAR};
-    \draw[tin] (ocp.east) -- (9.75,2.5) -- (9.75,0.45);
-    \node[nhan, rotate=90, anchor=south] at (9.75,1.2) {SHUTDOWN};
-    \draw[tin] (10.15,4.5) -- (10.15,0.45);
-    \node[nhan, rotate=90, anchor=north] at (10.15,1.6) {ENABLE};
-    % Supervisor
-    \draw[tin] (ip.north) -- (sup.south) node[nhan, pos=0.5, left, align=right] {V\textsubscript{in} sau\\chống ngược,\\OVP\_SENSE};
-    \draw[tin] (3.6,6.95) -- (3.6,5.05) node[nhan, pos=0.5, left] {mức 5 V};
-    \draw[tin] (4.0,4.8) -- (8.5,4.8) node[nhan, pos=0.58, above] {PG\_MCU};
-    \draw[tin] (4.0,4.35) -- (10.85,4.35) -- (10.85,0.45);
-    \node[nhan, rotate=90, anchor=north] at (10.85,1.6) {POWER\_GOOD};
-    % Giao diện
-    \draw[tin] (mcu.east |- disp.west) -- (disp.west);
-    \draw[tin] (user.east) -- (btn.west);
-    \draw[tin] (btn.east) -- (9.8,9.9) -- (9.8,8.7);
-    \draw[tin] (disp.north) -- (12.2,10.9) -- (0,10.9) -- (user.north);
-    % Ranh giới
-    \draw[dashed] (1.0,-0.8) rectangle (13.45,10.5);
-    \node[nhan, anchor=north east] at (13.4,-0.85) {Phạm vi thiết kế};
+    \node[khoi] (cs) at (6.4,0) {Current\\Sensing};
+    \node[khoi, minimum width=2.8cm] (sw) at (10.9,0) {Power\\Switch};
+    \node[ngoai, minimum width=1.1cm] (load) at (14.35,0) {Tải};
+    \draw[congsuat] (src) -- (ip);
+    \draw[congsuat] (ip) -- (cs);
+    \draw[congsuat] (cs) -- (sw);
+    \draw[congsuat] (sw) -- (load);
+    % Phía trên: đo lường, MCU, giao diện
+    \node[khoi, minimum width=1.6cm] (vin) at (1.25,2.3) {$V_\mathrm{in}$\\Sensing};
+    \node[khoi, minimum width=1.6cm] (vld) at (12.75,2.3) {$V_\mathrm{load}$\\Sensing};
+    \node[khoi, minimum width=6cm, minimum height=1.2cm, line width=1pt] (mcu) at (8.0,4.6) {MCU};
+    \node[khoi, minimum width=2cm] (btn) at (6.0,6.8) {Buttons};
+    \node[khoi, minimum width=2cm] (disp) at (10.0,6.8) {Display};
+    \node[ngoai, minimum width=2.2cm] (user) at (8.0,8.7) {Người dùng};
+    \node[cham] at (1.25,0) {};
+    \node[cham] at (12.75,0) {};
+    \draw[tin] (1.25,0) -- (vin);
+    \draw[tin] (12.75,0) -- (vld);
+    \draw[tin] (vin.north) |- node[nhan, above, pos=0.75] {$V_\mathrm{in}$} (mcu.west);
+    \draw[tin] (vld.north) |- node[nhan, above, pos=0.75] {$V_\mathrm{load}$} (mcu.east);
+    \draw[tin] (cs.north) -- node[nhan, left, pos=0.45] {$I_\mathrm{load}$} (6.4,4.0);
+    \draw[tin] (10.7,4.0) -- node[nhan, right, pos=0.8] {ENABLE} (10.7,0.5);
+    \draw[tin] (btn) -- (btn |- mcu.north);
+    \draw[tin] (disp |- mcu.north) -- (disp);
+    \draw[tin] (user.west) -| node[nhan, left, pos=0.75] {nhấn nút} (btn.north);
+    \draw[tin] (disp.north) |- node[nhan, right, pos=0.25] {xem} (user.east);
+    % Phía dưới: nguồn nội bộ và bảo vệ phần cứng
+    \node[khoi, minimum width=2.6cm] (icps) at (4.6,-2.2) {Internal Control\\Power Supply};
+    \node[khoi, minimum width=1.4cm] (ocp) at (9.95,-2.2) {HW\\OCP};
+    \node[khoi, minimum height=1.2cm] (sup) at (10.35,-4.0) {Power\\Supervisor};
+    \node[cham] at (4.6,0) {};
+    \draw[line width=1.6pt] (4.6,0) -- (icps.north);
+    \draw[tin] (ocp.north) -- node[nhan, right] {SHUTDOWN} (9.95,-0.5);
+    \draw[tin] (sup.east) -- (12.15,-4.0) -- node[nhan, left, pos=0.3] {PG} (12.15,-0.5);
+    \draw[tin] (cs.south) |- (9.95,-3.05) -- (ocp.south);
+    \node[nhan, above] at (7.05,-3.05) {$I_\mathrm{load}$};
+    \draw[tin] (icps.south) |- node[nhan, above, pos=0.7] {5 V} (sup.west);
+    \draw[tin] (ip.south) |- node[nhan, below, pos=0.7] {$V_\mathrm{in}$ sau chống ngược} (sup.west |- 0,-4.35);
+    % Tín hiệu giữa MCU và khối bảo vệ phần cứng (mỗi tín hiệu một chiều)
+    \draw[tin] (ocp.west |- 0,-1.95) -| (8.75,4.0);
+    \draw[tin] (8.25,4.0) |- (ocp.west |- 0,-2.45);
+    \draw[tin] (sup.west |- 0,-3.65) -| (7.75,4.0);
+    \node[doc] at (8.75,2.3) {OC\_FAULT};
+    \node[doc] at (8.25,2.3) {CLEAR};
+    \node[doc] at (7.75,2.3) {PG\_MCU};
+    \draw[ranhgioi] (9.1,-1.45) rectangle (12.45,-4.85);
+    \node[nhan, anchor=north west] at (9.1,-4.85) {Bảo vệ phần cứng};
+    % Ranh giới thiết kế
+    \draw[dashed] (0.3,-5.6) rectangle (13.7,7.6);
+    \node[nhan, anchor=north east] at (13.7,-5.6) {Phạm vi thiết kế};
   \end{tikzpicture}
-  \caption{Sơ đồ khối của thiết bị. Nét đen đậm: đường công suất; nét đỏ: nguồn nuôi các khối điện tử (chỉ vẽ nhánh tới MCU); nét mảnh: tín hiệu. Tên tín hiệu trên hình là tên rút gọn của các tín hiệu trong Bảng~\ref{tab:giao-tiep}}
+  \caption{Sơ đồ khối của thiết bị. Nét đậm: đường công suất; nét mảnh: tín hiệu. Phía dưới đường công suất là các khối hoạt động không cần MCU. PG: \net{POWER_GOOD}. Nguồn nuôi từ Internal Control Power Supply tới các khối không vẽ. Tên đầy đủ của các tín hiệu ở Bảng~\ref{tab:giao-tiep}}
   \label{fig:so-do-khoi}
 \end{figure}
 
@@ -262,18 +248,16 @@ Hành vi của thiết bị được mô tả bằng sáu trạng thái (Hình~\
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[
-      font=\footnotesize,
-      tt/.style={draw, rounded corners=3pt, minimum width=2.6cm, minimum height=0.95cm, align=center, fill=white},
-      mt/.style={-{Stealth[length=2mm]}},
-      nhan/.style={font=\scriptsize, inner sep=1.5pt, align=center},
+  \begin{tikzpicture}[hinh,
+      tt/.style={draw, rounded corners=3pt, minimum width=2.8cm, minimum height=1cm, align=center, fill=white},
+      mt/.style={->},
     ]
     \node[tt] (init) at (0,0) {INITIALIZING\\đầu ra OFF};
     \node[tt] (ready) at (0,-2.6) {READY\\đầu ra OFF};
     \node[tt] (run) at (0,-5.2) {RUNNING\\đầu ra ON};
     \node[tt] (warn) at (0,-7.8) {WARNING\\đầu ra ON};
-    \node[tt] (fault) at (6.2,-5.2) {FAULT\\đầu ra OFF};
-    \node[tt] (rec) at (6.2,-1.3) {RECOVERING\\đầu ra OFF};
+    \node[tt] (fault) at (6.8,-5.2) {FAULT\\đầu ra OFF};
+    \node[tt] (rec) at (6.8,-1.3) {RECOVERING\\đầu ra OFF};
     \fill (0,1.4) circle (3pt);
     \draw[mt] (0,1.4) -- (init) node[nhan, pos=0.5, right] {cấp nguồn, reset};
     \draw[mt] (init) -- (ready) node[nhan, pos=0.5, left] {kiểm tra\\khởi động đạt};
@@ -281,20 +265,19 @@ Hành vi của thiết bị được mô tả bằng sáu trạng thái (Hình~\
     \draw[mt] ([xshift=5mm]run.north) -- ([xshift=5mm]ready.south) node[nhan, pos=0.5, right] {lệnh OFF};
     \draw[mt] ([xshift=-5mm]run.south) -- ([xshift=-5mm]warn.north) node[nhan, pos=0.5, left] {có cảnh báo};
     \draw[mt] ([xshift=5mm]warn.north) -- ([xshift=5mm]run.south) node[nhan, pos=0.5, right] {hết mọi\\cảnh báo};
-    \draw[mt] (warn.west) -- (-2.7,-7.8) -- (-2.7,-2.6) -- (ready.west) node[nhan, pos=0.5, left] {lệnh\\OFF};
+    \draw[mt] (warn.west) -- (-2.9,-7.8) -- node[nhan, left] {lệnh\\OFF} (-2.9,-2.6) -- (ready.west);
     % Vào FAULT
-    \draw (ready.east) -- (3.3,-2.6) -- (3.3,-5.2);
-    \draw (warn.east) -- (3.3,-7.8) -- (3.3,-5.2);
-    \draw[mt] (run.east) -- (fault.west);
-    \node[nhan, right] at (3.35,-3.9) {phát hiện lỗi};
-    \node[nhan, right] at (3.35,-6.5) {đạt điều kiện ngắt\\hoặc phát hiện lỗi};
-    \node[nhan, above] at (2.3,-5.2) {lỗi phải ngắt};
-    \draw[mt] (init.east) -- (8.6,0) -- (8.6,-5.2) -- (fault.east);
-    \node[nhan, right] at (8.6,-2.6) {kiểm tra\\khởi động\\không đạt};
+    \draw (ready.east) -- (4.0,-2.6) -- node[nhan, right] {phát hiện lỗi} (4.0,-5.2);
+    \draw (warn.east) -- (4.0,-7.8) -- node[nhan, right] {đạt điều kiện ngắt\\hoặc phát hiện lỗi} (4.0,-5.2);
+    \draw (run.east) -- node[nhan, above] {lỗi phải ngắt} (4.0,-5.2);
+    \draw[mt] (4.0,-5.2) -- (fault.west);
+    \node[cham] at (4.0,-5.2) {};
+    \draw[mt] (init.east) -- (9.4,0) -- (9.4,-5.2) -- (fault.east);
+    \node[nhan, right] at (9.4,-2.6) {kiểm tra\\khởi động\\không đạt};
     % Phục hồi
     \draw[mt] ([xshift=-5mm]fault.north) -- ([xshift=-5mm]rec.south) node[nhan, pos=0.5, left] {yêu cầu\\phục hồi};
     \draw[mt] ([xshift=5mm]rec.south) -- ([xshift=5mm]fault.north) node[nhan, pos=0.5, right] {phục hồi\\không đạt};
-    \draw[mt] (rec.west) -- (0.6,-1.3) -- (0.6,-2.12) node[nhan, pos=0, above, xshift=12mm] {phục hồi đạt, đã xóa lỗi};
+    \draw[mt] (rec.west) -- node[nhan, above] {phục hồi đạt, đã xóa lỗi} (0.6,-1.3) -- (0.6,-2.1);
   \end{tikzpicture}
   \caption{Máy trạng thái của thiết bị. MCU reset từ mọi trạng thái đưa về INITIALIZING (không vẽ)}
   \label{fig:trang-thai}

@@ -20,35 +20,27 @@ Firmware chia làm ba tầng đặt trên HAL và FreeRTOS (Hình~\ref{fig:kien-
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[
-      font=\scriptsize,
-      mod/.style={draw, fill=white, minimum height=0.95cm, text width=1.38cm, align=center, inner sep=1pt},
-      tang/.style={draw, fill=gray!12, minimum height=1.25cm, minimum width=13.0cm, anchor=west},
-      nhan/.style={text width=2.3cm, align=left, anchor=west, font=\footnotesize\bfseries},
+  \begin{tikzpicture}[hinh,
+      tang/.style={draw, fill=gray!12, minimum height=1.45cm, minimum width=12.6cm, anchor=west},
+      ten/.style={anchor=west, text width=2.7cm, align=left, font=\small\bfseries},
+      mod/.style={draw, fill=white, minimum height=1.0cm, align=center, inner sep=2pt},
     ]
-    % Các dải tầng
-    \foreach \y/\t in {0/{Phần cứng (ngoại vi STM32)}, 1.55/{HAL (CubeMX) và FreeRTOS}, 3.1/{Tầng nền tảng \texttt{\scriptsize src/platform}}, 4.65/{Tầng logic \texttt{\scriptsize src/logic}}, 6.2/{Tầng ứng dụng \texttt{\scriptsize src/app}}} {
-      \node[nhan] at (-0.1,\y) {\t};
-      \node[tang] at (2.4,\y) {};
+    % Mỗi tầng: tên bên trái, các module xếp đều trong dải xám rộng 12,6 cm (bắt đầu ở x = 2,9)
+    \foreach \y/\t in {6/{Tầng ứng dụng\\\mdseries\footnotesize\texttt{src/app}},
+                       4.2/{Tầng logic\\\mdseries\footnotesize\texttt{src/logic}},
+                       2.4/{Tầng nền tảng\\\mdseries\footnotesize\texttt{src/platform}},
+                       0.6/{HAL và\\FreeRTOS}} {
+      \node[ten] at (0,\y) {\t};
+      \node[tang] at (2.9,\y) {};
     }
-    % Phần cứng
-    \foreach \i/\t in {0/{ADC1, DMA\\TIM3}, 1/{EXTI\\PB12, PB14}, 2/{GPIO\\PA8, PB13}, 3/{Flash\\trang cuối}, 4/{GPIO\\PA3--PA6}, 5/{I\textsuperscript{2}C1\\OLED}, 6/{USART1\\PA9}, 7/{IWDG}} {
-      \node[mod] at (3.23+\i*1.6,0) {\t};
-    }
-    % HAL + RTOS
-    \node[draw, fill=white, minimum height=0.95cm, minimum width=12.6cm] at (8.8,1.55) {Driver HAL, cấu hình ngoại vi sinh bởi CubeMX; nhân FreeRTOS (task, hàng đợi, thông báo, stream buffer)};
-    % Nền tảng
-    \foreach \i/\t in {0/{Lấy mẫu ADC}, 1/{Sự kiện lỗi (ISR EXTI)}, 2/{Điều khiển đầu ra}, 3/{Bản ghi HW\_OCP}, 4/{Đọc nút}, 5/{Driver OLED}, 6/{Log UART}, 7/{Watchdog}} {
-      \node[mod] at (3.23+\i*1.6,3.1) {\t};
-    }
-    % Logic
-    \foreach \i/\t in {0/{Quy đổi và lọc}, 1/{Giám sát ngưỡng}, 2/{Máy trạng thái}, 3/{Kiểm tra cấu hình}, 4/{Chống dội phím}, 5/{Menu}, 6/{Định dạng số}, 7/{Mã lỗi, kết quả}} {
-      \node[mod] at (3.23+\i*1.6,4.65) {\t};
-    }
-    % Ứng dụng
-    \foreach \x/\t in {3.23/{core\\(bảo vệ)}, 4.83/{ui\\(nút, menu)}, 6.43/{disp\\(màn hình)}, 8.03/{log\\(UART)}, 9.63/{heartbeat\\(LED)}, 11.23/{wdog\\(watchdog)}} {
-      \node[mod] at (\x,6.2) {\t};
-    }
+    % n module trong một tầng: rộng (12,6 - 0,25(n+1))/n
+    \foreach \i/\t in {0/{core\\(bảo vệ)}, 1/{ui\\(nút, menu)}, 2/{disp\\(màn hình)}, 3/{log, heartbeat,\\watchdog}}
+      \node[mod, minimum width=2.9cm] at (2.9+0.25+1.45+\i*3.15,6) {\t};
+    \foreach \i/\t in {0/{Quy đổi,\\lọc}, 1/{Giám sát\\ngưỡng}, 2/{Máy\\trạng thái}, 3/{Kiểm tra\\cấu hình}, 4/{Menu,\\chống dội}}
+      \node[mod, minimum width=2.27cm] at (2.9+0.25+1.135+\i*2.52,4.2) {\t};
+    \foreach \i/\t in {0/{ADC}, 1/{Chân\\báo lỗi}, 2/{Chân\\ENABLE}, 3/{Flash}, 4/{Nút,\\OLED}, 5/{UART,\\watchdog}}
+      \node[mod, minimum width=1.8cm] at (2.9+0.25+0.9+\i*2.05,2.4) {\t};
+    \node[mod, minimum width=12.1cm] at (2.9+6.3,0.6) {Driver HAL do CubeMX sinh; nhân FreeRTOS (task, hàng đợi, thông báo)};
   \end{tikzpicture}
   \caption{Kiến trúc phần mềm theo tầng. Mỗi tầng chỉ dùng tầng ngay dưới, riêng tầng logic không phụ thuộc phần cứng và chỉ được tầng ứng dụng gọi}
   \label{fig:kien-truc-sw}
@@ -57,62 +49,50 @@ Hình~\ref{fig:dfd} là sơ đồ luồng dữ liệu. Có hai đường ngắt 
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[
-      font=\scriptsize,
-      ngoai/.style={draw, thick, minimum height=0.8cm, text width=1.9cm, align=center, fill=white},
-      xl/.style={draw, circle, text width=1.35cm, align=center, inner sep=1pt, fill=white},
-      kho/.style={minimum height=0.55cm, text width=2.2cm, align=center, inner sep=2pt,
+  \begin{tikzpicture}[hinh,
+      ngoai/.style={draw, line width=1pt, fill=white, minimum height=1cm, text width=1.7cm, align=center},
+      xl/.style={draw, circle, fill=white, text width=1.35cm, align=center, inner sep=1pt, font=\footnotesize},
+      kho/.style={minimum height=0.6cm, text width=1.7cm, align=center, inner sep=2pt, font=\footnotesize,
         append after command={
           (\tikzlastnode.north west) edge[-] (\tikzlastnode.north east)
           (\tikzlastnode.south west) edge[-] (\tikzlastnode.south east)}},
-      mt/.style={-{Stealth[length=1.8mm]}},
-      nhan/.style={font=\tiny, inner sep=1pt, align=center},
     ]
-    % Thực thể ngoài
-    \node[ngoai] (sense) at (1.0,6.2) {Voltage và Current Sensing};
-    \node[ngoai] (hw)    at (1.0,3.4) {HW\_OCP, Power Supervisor};
-    \node[ngoai] (btn)   at (1.0,0.6) {Nút nhấn};
-    \node[ngoai] (sw)    at (13.9,3.4) {Power Switch, mạch chốt HW\_OCP};
-    \node[ngoai] (uart)  at (13.9,1.4) {UART};
-    \node[ngoai] (oled)  at (13.9,-0.3) {OLED};
-    % Tiến trình
-    \node[xl] (p1) at (4.0,6.2) {1. Lấy mẫu ADC};
-    \node[xl] (p2) at (6.8,6.2) {2. Quy đổi, lọc};
-    \node[xl] (p3) at (10.8,6.2) {3. Giám sát ngưỡng};
-    \node[xl] (p4) at (10.8,3.4) {4. Máy trạng thái};
-    \node[xl] (p5) at (3.7,3.4) {5. ISR sự kiện lỗi};
-    \node[xl] (p6) at (3.7,0.6) {6. Chống dội, menu};
-    \node[xl] (p7) at (10.3,-0.3) {7. Vẽ màn hình};
-    \node[xl] (p8) at (12.0,1.4) {8. Gửi log};
-    % Kho dữ liệu
-    \node[kho] (cfg) at (8.2,4.6) {Cấu hình đang áp dụng};
-    \node[kho] (rec) at (7.3,2.5) {Bản ghi HW\_OCP (Flash)};
-    \node[kho] (cmd) at (7.3,1.4) {Lệnh, cấu hình đề nghị};
-    \node[kho] (st)  at (7.3,-0.3) {Trạng thái công bố};
+    % Cột: thực thể trái 0; tiến trình 3,75 / 6,8 / 10,05; màn hình 11,6; thực thể phải 13,9
+    % Hàng trên: giao diện người dùng
+    \node[ngoai] (btn) at (0,6.6) {Nút nhấn};
+    \node[xl] (p5) at (3.75,6.6) {5. Nút, menu};
+    \node[kho, text width=2.4cm] (cmd) at (6.8,6.6) {Lệnh, cấu hình đề nghị};
+    \node[xl] (p6) at (11.6,6.6) {6. Vẽ màn hình};
+    \node[ngoai, text width=1.2cm] (oled) at (13.9,6.6) {OLED};
+    \node[kho] (st) at (11.6,4.95) {Trạng thái\\công bố};
+    % Hàng giữa: đường bảo vệ thường (task core)
+    \node[ngoai] (sense) at (0,3.6) {Voltage và Current Sensing};
+    \node[xl] (p1) at (3.75,3.6) {1. Lấy mẫu, quy đổi, lọc};
+    \node[xl] (p2) at (6.8,3.6) {2. Giám sát ngưỡng};
+    \node[xl] (p3) at (10.05,3.6) {3. Máy trạng thái};
+    \node[ngoai] (sw) at (13.9,3.6) {Power Switch, mạch chốt};
+    \node[kho, text width=3.0cm] (cfg) at (8.4,1.3) {Cấu hình đang áp dụng};
+    % Hàng dưới: đường khẩn cấp
+    \node[ngoai] (hw) at (0,0.0) {HW\_OCP, Power Supervisor};
+    \node[xl] (p4) at (3.75,0.0) {4. ISR khẩn cấp};
     % Luồng
-    \draw[mt] (sense) -- node[nhan, above] {analog} (p1);
-    \draw[mt] (p1) -- node[nhan, above] {mã ADC} (p2);
-    \draw[mt] (p2) -- node[nhan, above] {\Vin, \Vload, \Iload{} hợp lệ} (p3);
-    \draw[mt] (p3) -- node[nhan, right] {cảnh báo, ngắt} (p4);
-    \draw[mt] (cfg.north east) -- node[nhan, above left] {ngưỡng} (p3.south west);
-    \draw[mt] (p4.north west) -- node[nhan, below left] {áp dụng} (cfg.south east);
-    \draw[mt] (p4) -- node[nhan, above] {ENABLE,} node[nhan, below] {CLEAR} (sw);
-    \draw[mt] (hw) -- node[nhan, above] {PB12, PB14} (p5);
-    \draw[mt] (p5) -- node[nhan, above, pos=0.4] {cờ sự kiện} (p4);
-    \draw[mt] (p5.south east) -- node[nhan, below left] {ghi} (rec.west);
-    \draw[mt] (rec.east) -- node[nhan, below right] {đọc} (p4.south west);
-    \draw[mt] (p5.north west) -| (2.5,7.45) -| node[nhan, pos=0.25, above] {\net{MCU_ENABLE} = LOW, trực tiếp} (sw.north);
-    \draw[mt] (btn) -- node[nhan, above] {mức chân} (p6);
-    \draw[mt] (p6.north east) -- (cmd.west);
-    \draw[mt] (cmd.east) -| ([xshift=-2mm]p4.south);
-    \draw[mt] ([xshift=2mm]p4.south) |- (8.1,0.55) -| (st.north);
-    \draw[mt] (p4.south east) -- (p8.north west);
-    \draw[mt] (p8) -- (uart);
-    \draw[mt] (st) -- (p7);
-    \draw[mt] (p7) -- (oled);
-    \draw[mt] (st.west) -- node[nhan, below] {đầu ra ON/OFF} (p6.south east);
+    \draw[->] (btn) -- node[nhan, above] {mức chân} (p5);
+    \draw[->] (p5) -- (cmd);
+    \draw[->] (cmd.east) -| (p3.125);
+    \draw[->] (sense) -- node[nhan, above] {analog} (p1);
+    \draw[->] (p1) -- node[nhan, above] {số đo} (p2);
+    \draw[->] (p2) -- node[nhan, above] {cảnh báo,\\ngắt} (p3);
+    \draw[->] (p3) -- node[nhan, above] {ENABLE,\\CLEAR} (sw);
+    \draw[->] (p3.north) |- (st.west);
+    \draw[->] (st) -- (p6);
+    \draw[->] (p6) -- (oled);
+    \draw[->] (p3.235) -- node[nhan, right] {áp dụng} (p3.235 |- cfg.north);
+    \draw[->] (p2.305 |- cfg.north) -- node[nhan, left] {ngưỡng} (p2.305);
+    \draw[->] (hw) -- node[nhan, above] {PB12,\\PB14} (p4);
+    \draw[->] (p4.east) -| node[nhan, above, pos=0.3] {cờ sự kiện} (p3.345);
+    \draw[->] (p4.south) -- ++(0,-0.55) -| node[nhan, above, pos=0.25] {\net{MCU_ENABLE} = LOW, trực tiếp} (sw.south);
   \end{tikzpicture}
-  \caption{Sơ đồ luồng dữ liệu của firmware. Hình chữ nhật đậm: thực thể bên ngoài; hình tròn: tiến trình; hai đường kẻ ngang: kho dữ liệu. Tiến trình 2, 3, 4 chạy trong task core}
+  \caption{Sơ đồ luồng dữ liệu của firmware. Hình chữ nhật đậm: thực thể bên ngoài; hình tròn: tiến trình; hai đường kẻ ngang: kho dữ liệu. Tiến trình 1, 2, 3 chạy trong task core}
   \label{fig:dfd}
 \end{figure}
 \section{Tổ chức thực thi trên FreeRTOS}
@@ -216,63 +196,53 @@ Hình~\ref{fig:ld-khoi-dong} là (a) chương trình chính chạy một lần s
 
 \begin{figure}[p]
   \centering
-  \begin{tikzpicture}[
-      font=\scriptsize,
-      tb/.style={draw, rounded corners=7pt, minimum height=0.7cm, text width=2.8cm, align=center, fill=white},
-      xl/.style={draw, minimum height=0.7cm, text width=3.4cm, align=center, fill=white},
-      qd/.style={draw, diamond, aspect=2.3, inner sep=0.5pt, text width=2.35cm, align=center, fill=white},
-      dl/.style={draw, trapezium, trapezium left angle=72, trapezium right angle=108, trapezium stretches body, minimum height=0.7cm, text width=3.0cm, align=center, fill=white},
-      ct/.style={xl, inner xsep=2.8mm, path picture={
-          \draw ([xshift=1.6mm]path picture bounding box.north west) -- ([xshift=1.6mm]path picture bounding box.south west);
-          \draw ([xshift=-1.6mm]path picture bounding box.north east) -- ([xshift=-1.6mm]path picture bounding box.south east);}},
-      mt/.style={-{Stealth[length=1.8mm]}},
-      yn/.style={font=\scriptsize\bfseries, inner sep=1.5pt},
-    ]
+  \begin{tikzpicture}[hinh, node distance=5.5mm]
     % (a) Chương trình chính
-    \node[font=\footnotesize\bfseries] at (0,1.0) {(a) Chương trình chính};
-    \node[tb] (a1) at (0,0) {START\\(cấp nguồn, reset)};
-    \node[xl] (a2) at (0,-1.3) {Khởi tạo HAL, clock 72 MHz; GPIO: \net{MCU_ENABLE} = LOW, CLEAR = LOW};
-    \node[xl] (a3) at (0,-2.7) {Khởi tạo ADC, DMA, TIM3, I\textsuperscript{2}C, USART, IWDG};
-    \node[dl] (a4) at (0,-4.0) {Đọc và xóa cờ lý do reset};
-    \node[dl] (a5) at (0,-5.3) {Đọc bản ghi HW\_OCP trong Flash};
-    \node[ct] (a6) at (0,-6.6) {Tạo hàng đợi và 6 task; hiệu chuẩn, khởi động ADC};
-    \node[xl] (a7) at (0,-7.9) {Bật giám sát watchdog, chạy scheduler};
-    \node[tb] (a8) at (0,-9.2) {END\\(các task chạy)};
-    \foreach \u/\v in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,a6/a7,a7/a8} \draw[mt] (\u) -- (\v);
+    \node[ldbd] (a1) at (0,0) {START\\(cấp nguồn, reset)};
+    \node[font=\small\bfseries] at (0,1.25) {(a) Chương trình chính};
+    \node[ld, text width=3.6cm, below=of a1] (a2) {Khởi tạo HAL, clock; \net{MCU_ENABLE} = LOW, CLEAR = LOW};
+    \node[ld, text width=3.6cm, below=of a2] (a3) {Khởi tạo ADC, DMA, TIM3, I\textsuperscript{2}C, USART, IWDG};
+    \node[ldnx, text width=3.2cm, below=of a3] (a4) {Đọc và xóa cờ lý do reset};
+    \node[ldnx, text width=3.6cm, below=of a4] (a5) {Đọc bản ghi HW\_OCP trong Flash};
+    \node[ldcc, text width=3.6cm, below=of a5] (a6) {Tạo hàng đợi, 6 task; khởi động ADC};
+    \node[ld, text width=3.6cm, below=of a6] (a7) {Bật watchdog, chạy scheduler};
+    \node[ldbd, below=of a7] (a8) {END\\(các task chạy)};
+    \foreach \u/\v in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,a6/a7,a7/a8} \draw[->] (\u) -- (\v);
 
-    % (b) Startup Checks
-    \node[font=\footnotesize\bfseries] at (6.4,1.0) {(b) Startup Checks (task core)};
-    \node[tb] (b1) at (6.4,0) {START\\(INITIALIZING)};
-    \node[dl] (b2) at (6.4,-1.25) {Lấy bộ số đo, mức PB12, PB14};
-    \node[qd] (b3) at (6.4,-2.9) {Dữ liệu hợp lệ, PG = HIGH, \Vin{} cho phép bật?};
-    \node[qd] (b4) at (10.5,-2.9) {Đã quá 2 s?};
-    \node[tb] (f1) at (10.5,-4.3) {FAULT\\(hết thời gian khởi tạo)};
-    \node[qd] (b5) at (6.4,-5.0) {Có bản ghi HW\_OCP?};
-    \node[tb] (f2) at (10.5,-6.45) {FAULT\\(quá dòng phần cứng)};
-    \node[qd] (b6) at (6.4,-7.0) {PB12 báo lỗi?};
-    \node[xl] (b7) at (6.4,-8.6) {CLEAR = HIGH 2 ms, LOW, chờ 2 ms};
-    \node[qd] (b8) at (6.4,-10.2) {PB12 còn lỗi?};
-    \node[xl] (b9) at (10.5,-10.2) {Ghi bản ghi HW\_OCP};
-    \node[qd] (b10) at (6.4,-12.3) {Cấu hình hợp lệ, không có điều kiện ngắt?};
-    \node[tb] (b11) at (6.4,-14.2) {END\\(READY, đầu ra OFF)};
-    \node[tb] (f3) at (10.5,-12.3) {FAULT\\(nguyên nhân tương ứng)};
+    % (b) Startup Checks: cột chính x = 7, cột phụ x = 11,7
+    \node[ldbd] (b1) at (7,0) {START\\(INITIALIZING)};
+    \node[font=\small\bfseries] at (7,1.25) {(b) Startup Checks (task core)};
+    \node[ldnx, text width=3.4cm, below=of b1] (b2) {Lấy số đo, mức PB12, PB14};
+    \node[ldqd, below=of b2] (b3) {Dữ liệu, nguồn và \Vin{} hợp lệ?};
+    \node[ldqd, below=15mm of b3] (b5) {Có bản ghi HW\_OCP?};
+    \node[ldqd, below=of b5] (b6) {PB12 báo lỗi?};
+    \node[ld, text width=3.4cm, below=of b6] (b7) {CLEAR = HIGH 2 ms, rồi chờ 2 ms};
+    \node[ldqd, below=of b7] (b8) {PB12 còn lỗi?};
+    \node[ldqd, below=9mm of b8] (b10) {Cấu hình hợp lệ, không có điều kiện ngắt?};
+    \node[ldbd, text width=3.9cm, below=of b10] (b11) {END\\(READY, đầu ra OFF)};
+    \node[ldqd, text width=1.9cm] (b4) at (b3 -| 11.8,0) {Đã quá 2 s?};
+    \node[ldbd, text width=2.9cm] (f1) at ($(b4.south)+(0,-1.05)$) {FAULT\\(hết thời gian)};
+    \node[ldbd, text width=2.9cm] (f2) at (b5 -| 11.8,0) {FAULT\\(quá dòng phần cứng)};
+    \node[ld, text width=2.9cm] (b9) at (b8 -| 11.8,0) {Ghi bản ghi HW\_OCP};
+    \node[ldbd, text width=2.9cm] (f3) at (b10 -| 11.8,0) {FAULT\\(nêu nguyên nhân)};
 
-    \draw[mt] (b1) -- (b2);
-    \draw[mt] (b2) -- (b3);
-    \draw[mt] (b3) -- node[yn, above] {N} (b4);
-    \draw[mt] (b4) -- node[yn, right] {Y} (f1);
-    \draw[mt] (b4.north) -- node[yn, right] {N} ++(0,0.5) |- node[pos=0.75, above, font=\tiny] {chờ lượt kế (1 ms)} ([yshift=1.5mm]b2.east);
-    \draw[mt] (b3) -- node[yn, right] {Y} (b5);
-    \draw[mt] (b5.east) -| node[yn, pos=0.2, above] {Y} (f2.north);
-    \draw[mt] (b5) -- node[yn, right] {N} (b6);
-    \draw[mt] (b6) -- node[yn, right] {Y} (b7);
-    \draw[mt] (b7) -- (b8);
-    \draw[mt] (b8) -- node[yn, above] {Y} (b9);
-    \draw[mt] (b9) -- (f2.south);
-    \draw[mt] (b8) -- node[yn, right] {N} (b10);
-    \draw[mt] (b6.west) -- node[yn, above] {N} ++(-0.8,0) |- ($(b8.south)!0.45!(b10.north)$);
-    \draw[mt] (b10) -- node[yn, right] {Y} (b11);
-    \draw[mt] (b10) -- node[yn, above] {N} (f3);
+    \draw[->] (b1) -- (b2);
+    \draw[->] (b2) -- (b3);
+    \draw[->] (b3) -- node[yn, above, near start] {N} (b4);
+    \draw[->] (b4) -- node[yn, right, near start] {Y} (f1);
+    \draw[->] (b4.north) -- node[yn, right, near start] {N} (b4.north |- b2) -- node[nhan, above] {chờ lượt kế} (b2.east);
+    \draw[->] (b3) -- node[yn, right, near start] {Y} (b5);
+    \draw[->] (b5) -- node[yn, above, near start] {Y} (f2);
+    \draw[->] (b5) -- node[yn, right, near start] {N} (b6);
+    \draw[->] (b6) -- node[yn, right, near start] {Y} (b7);
+    \draw[->] (b7) -- (b8);
+    \draw[->] (b8) -- node[yn, above, near start] {Y} (b9);
+    \draw[->] (b9) -- (f2);
+    \coordinate (j) at ($(b8.south)!0.5!(b10.north)$);
+    \draw[->] (b8) -- node[yn, right, near start] {N} (b10);
+    \draw[->] (b6.west) -- node[yn, above, near start] {N} ++(-0.7,0) |- (j);
+    \draw[->] (b10) -- node[yn, right, near start] {Y} (b11);
+    \draw[->] (b10) -- node[yn, above, near start] {N} (f3);
   \end{tikzpicture}
   \caption{Lưu đồ khởi động: (a) chương trình chính; (b) Startup Checks}
   \label{fig:ld-khoi-dong}
@@ -282,43 +252,27 @@ Hình~\ref{fig:ld-core} là vòng lặp của task core. Ghi đầu ra đứng n
 
 \begin{figure}[p]
   \centering
-  \begin{tikzpicture}[
-      font=\scriptsize,
-      tb/.style={draw, rounded corners=7pt, minimum height=0.7cm, text width=2.8cm, align=center, fill=white},
-      xl/.style={draw, minimum height=0.7cm, text width=4.6cm, align=center, fill=white},
-      qd/.style={draw, diamond, aspect=2.3, inner sep=0.5pt, text width=2.3cm, align=center, fill=white},
-      dl/.style={draw, trapezium, trapezium left angle=72, trapezium right angle=108, trapezium stretches body, minimum height=0.7cm, text width=4.2cm, align=center, fill=white},
-      ct/.style={xl, inner xsep=2.8mm, path picture={
-          \draw ([xshift=1.6mm]path picture bounding box.north west) -- ([xshift=1.6mm]path picture bounding box.south west);
-          \draw ([xshift=-1.6mm]path picture bounding box.north east) -- ([xshift=-1.6mm]path picture bounding box.south east);}},
-      mt/.style={-{Stealth[length=1.8mm]}},
-      yn/.style={font=\scriptsize\bfseries, inner sep=1.5pt},
-    ]
-    \node[tb] (c1) at (0,0) {START\\(task core)};
-    \node[xl] (c2) at (0,-1.2) {Nạp hiệu chuẩn; xóa bộ lọc, bộ giám sát; máy trạng thái về INITIALIZING};
-    \node[xl] (c3) at (0,-2.5) {Chờ thông báo ADC, tối đa 10 ms};
-    \node[qd] (c4) at (0,-4.0) {Có lượt quét mới?};
-    \node[xl, text width=3.4cm] (c5) at (5.2,-4.0) {$\Delta t$ lấy từ tick RTOS; dữ liệu không hợp lệ; xóa bộ trung bình};
-    \node[xl] (c6) at (0,-5.6) {$\Delta t$ = số lượt quét; quy đổi mV, mA; trung bình 4 mẫu};
-    \node[ct] (c7) at (0,-6.9) {Nhận cấu hình đề nghị (chỉ khi OFF, kiểm tra trọn bộ)};
-    \node[ct] (c8) at (0,-8.2) {Giám sát: so ngưỡng, bộ đếm thời gian $\rightarrow$ cảnh báo, ngắt};
-    \node[dl] (c9) at (0,-9.5) {Lấy cờ sự kiện ISR, mức PB12, PB14, lệnh trong hàng đợi};
-    \node[ct] (c10) at (0,-10.8) {Máy trạng thái \texttt{sm\_step}};
-    \node[xl] (c11) at (0,-12.1) {Ghi đầu ra: tắt trước; CLEAR; ghi Flash; bật sau cùng (có kiểm tra sự kiện)};
-    \node[xl] (c12) at (0,-13.4) {Công bố trạng thái; báo sống cho watchdog; ghi log khi đổi trạng thái};
-    \draw[mt] (c1) -- (c2);
-    \draw[mt] (c2) -- (c3);
-    \draw[mt] (c3) -- (c4);
-    \draw[mt] (c4) -- node[yn, above] {N} (c5);
-    \draw[mt] (c4) -- node[yn, right] {Y} (c6);
-    \draw[mt] (c5.south) |- ($(c6.south)!0.5!(c7.north)$);
-    \draw[mt] (c6) -- (c7);
-    \draw[mt] (c7) -- (c8);
-    \draw[mt] (c8) -- (c9);
-    \draw[mt] (c9) -- (c10);
-    \draw[mt] (c10) -- (c11);
-    \draw[mt] (c11) -- (c12);
-    \draw[mt] (c12.south) -- ++(0,-0.45) -| (-3.4,-1.85) -| ($(c2.south)!0.5!(c3.north)$);
+  \begin{tikzpicture}[hinh, node distance=5.5mm]
+    \node[ldbd] (c1) at (0,0) {START\\(task core)};
+    \node[ld, text width=4.6cm, below=of c1] (c2) {Nạp hiệu chuẩn; máy trạng thái về INITIALIZING};
+    \node[ld, text width=4.6cm, below=8mm of c2] (c3) {Chờ thông báo ADC, tối đa 10 ms};
+    \node[ldqd, below=of c3] (c4) {Có lượt quét mới?};
+    \node[ld, text width=4.6cm, below=of c4] (c6) {Quy đổi mV, mA; trung bình 4 mẫu};
+    \node[ldcc, text width=4.6cm, below=8mm of c6] (c7) {Nhận cấu hình đề nghị (chỉ khi OFF)};
+    \node[ldcc, text width=4.6cm, below=of c7] (c8) {Giám sát: so ngưỡng, bộ đếm thời gian};
+    \node[ldnx, text width=4.2cm, below=of c8] (c9) {Lấy cờ sự kiện ISR, mức PB12, PB14, lệnh};
+    \node[ldcc, text width=4.6cm, below=of c9] (c10) {Máy trạng thái};
+    \node[ld, text width=4.6cm, below=of c10] (c11) {Ghi đầu ra: tắt trước, bật sau cùng};
+    \node[ld, text width=4.6cm, below=of c11] (c12) {Công bố trạng thái; báo sống cho watchdog; ghi log};
+    \node[ld, text width=3.4cm] (c5) at (c4 -| 5.6,0) {Đánh dấu dữ liệu không hợp lệ};
+    \draw[->] (c1) -- (c2);
+    \draw[->] (c2) -- (c3);
+    \draw[->] (c3) -- (c4);
+    \draw[->] (c4) -- node[yn, above, near start] {N} (c5);
+    \draw[->] (c4) -- node[yn, right, near start] {Y} (c6);
+    \draw[->] (c5.south) |- ($(c6.south)!0.5!(c7.north)$);
+    \foreach \u/\v in {c6/c7,c7/c8,c8/c9,c9/c10,c10/c11,c11/c12} \draw[->] (\u) -- (\v);
+    \draw[->] (c12.south) -- ++(0,-0.5) -| (-3.6,0 |- c12) |- ($(c2.south)!0.5!(c3.north)$);
   \end{tikzpicture}
   \caption{Lưu đồ vòng lặp task core (chu kỳ 1 ms)}
   \label{fig:ld-core}
@@ -328,60 +282,50 @@ Hình~\ref{fig:ld-isr-ui} gồm ISR khẩn cấp (ngắn nhất có thể, khôn
 
 \begin{figure}[htbp]
   \centering
-  \begin{tikzpicture}[
-      font=\scriptsize,
-      tb/.style={draw, rounded corners=7pt, minimum height=0.7cm, text width=2.6cm, align=center, fill=white},
-      xl/.style={draw, minimum height=0.7cm, text width=3.0cm, align=center, fill=white},
-      qd/.style={draw, diamond, aspect=2.2, inner sep=0.5pt, text width=2.0cm, align=center, fill=white},
-      dl/.style={draw, trapezium, trapezium left angle=72, trapezium right angle=108, trapezium stretches body, minimum height=0.7cm, text width=2.7cm, align=center, fill=white},
-      ct/.style={xl, inner xsep=2.8mm, path picture={
-          \draw ([xshift=1.6mm]path picture bounding box.north west) -- ([xshift=1.6mm]path picture bounding box.south west);
-          \draw ([xshift=-1.6mm]path picture bounding box.north east) -- ([xshift=-1.6mm]path picture bounding box.south east);}},
-      mt/.style={-{Stealth[length=1.8mm]}},
-      yn/.style={font=\scriptsize\bfseries, inner sep=1.5pt},
-    ]
-    % (a) ISR
-    \node[font=\footnotesize\bfseries] at (0.9,1.0) {(a) ISR EXTI (mức 0)};
-    \node[tb] (d1) at (0,0) {START\\(cạnh lên PB12 hoặc cạnh xuống PB14)};
-    \node[xl] (d2) at (0,-1.35) {\net{MCU_ENABLE} = LOW};
-    \node[qd] (d3) at (0,-2.9) {Ngắt từ PB12?};
-    \node[xl] (d4) at (0,-4.5) {Đặt cờ sự kiện quá dòng};
-    \node[qd] (d5) at (0,-6.0) {PB12 vẫn HIGH?};
-    \node[xl] (d6) at (0,-7.55) {Ghi bản ghi HW\_OCP vào Flash (một ô 16 bit)};
-    \node[xl] (d7) at (3.4,-4.5) {Đặt cờ sự kiện nguồn};
-    \node[tb] (d8) at (0,-9.0) {END\\(trở về)};
-    \draw[mt] (d1) -- (d2);
-    \draw[mt] (d2) -- (d3);
-    \draw[mt] (d3) -- node[yn, right] {Y} (d4);
-    \draw[mt] (d3) -| node[yn, pos=0.25, above] {N} (d7);
-    \draw[mt] (d4) -- (d5);
-    \draw[mt] (d5) -- node[yn, right] {Y} (d6);
-    \draw[mt] (d6) -- (d8);
-    \draw[mt] (d5.west) -- node[yn, above] {N} ++(-0.5,0) |- ($(d6.south)!0.5!(d8.north)$);
-    \draw[mt] (d7) |- ($(d6.south)!0.5!(d8.north)$);
+  \begin{tikzpicture}[hinh, node distance=5.5mm]
+    % (a) ISR khẩn cấp
+    \node[ldbd, text width=3.4cm] (d1) at (0,0) {START\\(PB12 lên hoặc PB14 xuống)};
+    \node[font=\small\bfseries] at (0,1.45) {(a) ISR khẩn cấp};
+    \node[ld, text width=3.4cm, below=of d1] (d2) {\net{MCU_ENABLE} = LOW};
+    \node[ldqd, text width=2.5cm, below=of d2] (d3) {Ngắt từ PB12?};
+    \node[ld, text width=3.4cm, below=of d3] (d4) {Đặt cờ quá dòng};
+    \node[ldqd, text width=2.2cm, below=of d4] (d5) {PB12 vẫn HIGH?};
+    \node[ld, text width=3.4cm, below=of d5] (d6) {Ghi bản ghi HW\_OCP vào Flash};
+    \node[ldbd, text width=2.6cm, below=9mm of d6] (d8) {END};
+    \node[ld, text width=2.2cm] (d7) at (d4 -| 3.9,0) {Đặt cờ sự kiện nguồn};
+    \coordinate (k) at ($(d6.south)!0.5!(d8.north)$);
+    \draw[->] (d1) -- (d2);
+    \draw[->] (d2) -- (d3);
+    \draw[->] (d3) -- node[yn, right, near start] {Y} (d4);
+    \draw[->] (d3) -| node[yn, above, pos=0.2] {N} (d7);
+    \draw[->] (d4) -- (d5);
+    \draw[->] (d5) -- node[yn, right, near start] {Y} (d6);
+    \draw[->] (d6) -- (d8);
+    \draw[->] (d5.west) -- node[yn, above, near start] {N} ++(-0.5,0) |- (k);
+    \draw[->] (d7) |- (k);
 
     % (b) Task ui
-    \node[font=\footnotesize\bfseries] at (8.1,1.0) {(b) Task ui (chu kỳ 5 ms)};
-    \node[tb] (e1) at (8.1,0) {START\\(task ui)};
-    \node[xl] (e2) at (8.1,-1.3) {Khởi tạo menu; khóa nút đang giữ lúc khởi động};
-    \node[dl] (e3) at (8.1,-2.6) {Đọc mức 4 nút, trạng thái công bố};
-    \node[ct] (e4) at (8.1,-3.85) {Chống dội, nhận nhấn dài, lặp phím};
-    \node[qd] (e5) at (8.1,-5.4) {Có sự kiện nút?};
-    \node[ct] (e6) at (11.9,-5.4) {Xử lý thao tác; gửi lệnh hoặc cấu hình};
-    \node[qd] (e7) at (8.1,-7.2) {Có kết quả Apply mới?};
-    \node[xl] (e8) at (11.9,-7.2) {Hiện kết quả trên menu};
-    \node[xl] (e9) at (8.1,-8.8) {Cập nhật nội dung menu; báo sống; chờ đủ 5 ms};
-    \draw[mt] (e1) -- (e2);
-    \draw[mt] (e2) -- (e3);
-    \draw[mt] (e3) -- (e4);
-    \draw[mt] (e4) -- (e5);
-    \draw[mt] (e5) -- node[yn, above] {Y} (e6);
-    \draw[mt] (e5) -- node[yn, right] {N} (e7);
-    \draw[mt] (e6.south) |- ($(e5.south)!0.5!(e7.north)$);
-    \draw[mt] (e7) -- node[yn, above] {Y} (e8);
-    \draw[mt] (e7) -- node[yn, right] {N} (e9);
-    \draw[mt] (e8.south) |- ($(e7.south)!0.5!(e9.north)$);
-    \draw[mt] (e9.south) -- ++(0,-0.45) -| (5.45,-1.95) -| ($(e2.south)!0.5!(e3.north)$);
+    \node[ldbd] (e1) at (8.0,0) {START\\(task ui)};
+    \node[font=\small\bfseries] at (8.0,1.45) {(b) Task ui (chu kỳ 5 ms)};
+    \node[ld, text width=3.4cm, below=of e1] (e2) {Khởi tạo menu};
+    \node[ldnx, text width=3.2cm, below=8mm of e2] (e3) {Đọc 4 nút, trạng thái công bố};
+    \node[ldcc, text width=3.4cm, below=of e3] (e4) {Chống dội phím};
+    \node[ldqd, text width=2.2cm, below=of e4] (e5) {Có thao tác nút?};
+    \node[ldqd, text width=2.2cm, below=8mm of e5] (e7) {Có kết quả Apply?};
+    \node[ld, text width=3.4cm, below=8mm of e7] (e9) {Cập nhật menu; báo sống; chờ đủ 5 ms};
+    \node[ld, text width=2.4cm] (e6) at (e5 -| 11.95,0) {Gửi lệnh hoặc cấu hình};
+    \node[ld, text width=2.4cm] (e8) at (e7 -| 11.95,0) {Hiện kết quả trên menu};
+    \draw[->] (e1) -- (e2);
+    \draw[->] (e2) -- (e3);
+    \draw[->] (e3) -- (e4);
+    \draw[->] (e4) -- (e5);
+    \draw[->] (e5) -- node[yn, above, near start] {Y} (e6);
+    \draw[->] (e5) -- node[yn, right, near start] {N} (e7);
+    \draw[->] (e6.south) |- ($(e5.south)!0.5!(e7.north)$);
+    \draw[->] (e7) -- node[yn, above, near start] {Y} (e8);
+    \draw[->] (e7) -- node[yn, right, near start] {N} (e9);
+    \draw[->] (e8.south) |- ($(e7.south)!0.5!(e9.north)$);
+    \draw[->] (e9.south) -- ++(0,-0.5) -| (5.6,0 |- e9) |- ($(e2.south)!0.5!(e3.north)$);
   \end{tikzpicture}
   \caption{Lưu đồ (a) ISR khẩn cấp và (b) vòng lặp task ui}
   \label{fig:ld-isr-ui}

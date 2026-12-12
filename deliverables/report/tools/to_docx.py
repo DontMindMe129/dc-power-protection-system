@@ -35,7 +35,9 @@ ORDER = [c for c in ORDER if c not in SKIP]
 # Dòng preamble cần cho hình: font, babel, toán, siunitx, màu, tikz, macro.
 keep = [l for l in pre.splitlines()
         if re.match(r'\\(usepackage(\[[^]]*\])?\{(fontspec|babel|amsmath|siunitx|xcolor|tikz)\}'
-                    r'|setmainfont|setmonofont|usetikzlibrary|newcommand)', l.strip())]
+                    r'|setmainfont|setmonofont|usetikzlibrary|newcommand|input\{tikz-styles\})', l.strip())]
+# Kiểu TikZ dùng chung: đổi sang đường dẫn tuyệt đối vì hình được biên dịch trong build/docx.
+keep = [('\\input{' + os.path.join(R, 'tikz-styles').replace('\\', '/') + '}') if 'tikz-styles' in l else l for l in keep]
 macros = [l for l in keep if l.startswith('\\newcommand')]
 
 aux_path = os.path.join(R, 'build', 'main.aux')
