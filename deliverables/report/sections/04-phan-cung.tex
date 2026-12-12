@@ -1,8 +1,18 @@
 % Nguồn nội dung: docs/hardware-specification.md, hardware/ (schematic rev 1.0, PCB, BOM)
+% Mỗi khối trình bày theo khuôn của slide: chức năng -> yêu cầu -> thiết kế và tính
+% toán -> bảng linh kiện (linh kiện, giao tiếp, mã linh kiện, ghi chú).
 \chapter{Thiết kế phần cứng}
 \label{chap:phan-cung}
 
 \section{Phân bổ ngân sách thiết kế}
+\label{sec:ngan-sach}
+\chuaviet
+
+\section{Chọn vi điều khiển}
+\label{sec:chon-mcu}
+% Theo các bước chọn MCU của slide Chương 3: liệt kê giao tiếp cần dùng (kênh ADC,
+% GPIO, EXTI, I2C, timer), nhu cầu phần mềm (RTOS, RAM, tốc độ), chi phí, nguồn hàng,
+% kit và công cụ; bảng so sánh và lý do chọn STM32F103 (Blue Pill).
 \chuaviet
 
 \section{Input Protection}
@@ -18,6 +28,7 @@
 \chuaviet
 
 \section{Hardware Overcurrent Protection}
+\label{sec:hw-ocp}
 \chuaviet
 
 \section{Power Switch}
@@ -26,9 +37,8 @@
 \section{Giám sát nguồn đường bảo vệ}
 \chuaviet
 
-\section{MCU, nút nhấn và màn hình}
+\section{Nút nhấn và màn hình}
 \chuaviet
 
 \section{PCB và danh mục linh kiện}
 \chuaviet
-

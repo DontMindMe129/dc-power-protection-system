@@ -1,22 +1,39 @@
 % Nguồn nội dung: docs/design-specification.md, docs/diagrams/*.svg
+% Theo slide Chương 2 (Design Specification, Design Issues, System partitioning).
 \chapter{Thiết kế hệ thống}
 \label{chap:thiet-ke-he-thong}
 
-\section{Biên hệ thống và sơ đồ ngữ cảnh}
+\section{Các vấn đề thiết kế}
+\label{sec:design-issues}
+% Năm nhóm design issues của slide, áp vào đề tài: ràng buộc (chi phí, kích thước,
+% tự tiêu thụ); an toàn (sự cố gây cháy, hỏng tải); thời gian thực (HW_OCP 100 µs là
+% cứng, ngắt phần mềm 10 ms, hiển thị 200 ms là mềm); đồng thời (đo, đánh giá, hiển
+% thị, nút nhấn chạy song song -> lý do dùng RTOS); phản ứng (chạy liên tục -> watchdog).
 \chuaviet
 
 \section{Kiến trúc tổng thể và các nút đo}
+\label{sec:kien-truc}
+% Sơ đồ khối tổng thể (đã có khối Power Supervisor), điểm đo V_in, V_load, I_load.
 \chuaviet
 
 \section{Chức năng các khối}
+\label{sec:chuc-nang-khoi}
 \chuaviet
 
 \section{Giao tiếp giữa các khối}
+\label{sec:giao-tiep}
+% Bảng tín hiệu giữa các khối: kiểu, mức logic, chiều, yêu cầu thời gian.
 \chuaviet
 
-\section{Tình huống bất thường và phân chia trách nhiệm bảo vệ}
+\section{Phân chia phần cứng, phần mềm và giao diện}
+\label{sec:phan-chia}
+% System partitioning của slide: chức năng nào làm bằng phần cứng (HW_OCP, OVP,
+% chống ngược cực, supervisor), chức năng nào làm bằng firmware (đánh giá ngưỡng và
+% thời gian, cấu hình, hiển thị), phần giao diện (driver, giao diện người dùng).
+% Lý do theo từng tình huống bất thường: lớp nào phát hiện, lớp nào ngắt.
 \chuaviet
 
 \section{Trạng thái và hành vi hệ thống}
+\label{sec:trang-thai}
+% Máy trạng thái, luồng điều khiển khi bật, ngắt, phục hồi; yêu cầu thời gian.
 \chuaviet
-

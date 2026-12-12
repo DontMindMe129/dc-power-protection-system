@@ -1,11 +1,15 @@
 % Nguồn nội dung: docs/software-specification.md, firmware/
+% Slide Chương 5 yêu cầu các sơ đồ phần mềm: architecture diagram, flowchart,
+% data flow diagram, state machine diagram (lưu đồ dùng đúng ký hiệu của slide).
 \chapter{Thiết kế firmware}
 \label{chap:firmware}
 
 \section{Kiến trúc phần mềm}
+\label{sec:kien-truc-sw}
 \chuaviet
 
 \section{Tổ chức thực thi trên FreeRTOS}
+\label{sec:freertos}
 \chuaviet
 
 \section{Thu thập và xử lý dữ liệu đo}
@@ -23,6 +27,14 @@
 \section{Giao diện người dùng}
 \chuaviet
 
-\section{Timing và watchdog}
+\section{Lưu đồ giải thuật}
+\label{sec:luu-do}
+% Ít nhất: lưu đồ khởi động, tác vụ đo và đánh giá bảo vệ, ISR ngắt khẩn cấp
+% (HW_OCP, POWER_GOOD), xử lý nút nhấn.
 \chuaviet
 
+\section{Timing, tài nguyên và watchdog}
+\label{sec:timing}
+% Ngân sách thời gian ngắt, chu kỳ task; bảng RAM/stack từng task (giống mục
+% "Estimated CPU resource" của slide); watchdog.
+\chuaviet

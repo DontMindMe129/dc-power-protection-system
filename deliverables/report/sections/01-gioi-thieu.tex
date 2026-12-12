@@ -56,53 +56,83 @@ Những nội dung sau nằm ngoài phạm vi phiên bản đầu: làm việc t
 \section{Quy trình thực hiện}
 \label{sec:quy-trinh}
 
-Nhóm làm theo quy trình thiết kế hệ thống nhúng của môn học: đi từ yêu cầu sản phẩm tới thiết kế chi tiết, mỗi bước cụ thể hơn bước trước, và mỗi yêu cầu phải có cách kiểm chứng dự kiến trước khi triển khai. Bảng~\ref{tab:quy-trinh} liệt kê các giai đoạn, tài liệu đầu ra và chương trình bày nội dung tương ứng trong báo cáo.
+Nhóm làm theo quy trình thiết kế hệ thống nhúng của môn học, dạng thác nước (Hình~\ref{fig:quy-trinh}): kết quả của mỗi bước là đầu vào của bước sau, và mỗi bước cụ thể hơn bước trước. Bước đầu xác định sản phẩm phải làm gì. Bước đặc tả hệ thống ghi lại yêu cầu và thiết kế trong năm tài liệu: Product Requirements, Design Specification, Hardware Specification, Software Specification và Test Specification. Hệ thống sau đó được phân chia thành phần cứng, phần mềm và giao diện, ba phần này được thiết kế song song rồi tích hợp và kiểm thử. Nếu kết quả không đạt yêu cầu, nhóm quay lại bước đặc tả để sửa. Mỗi yêu cầu đều có cách kiểm chứng dự kiến ngay từ lúc lập, nên bước kiểm thử có sẵn tiêu chí để đối chiếu.
 
-\begin{table}[htbp]
+\begin{figure}[htbp]
   \centering
-  \caption{Các giai đoạn thực hiện đề tài}
-  \label{tab:quy-trinh}
-  \small
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}X>{\raggedright\arraybackslash}p{2.6cm}@{}}
-    \toprule
-    Giai đoạn & Công việc và đầu ra & Trong báo cáo \\
-    \midrule
-    1. Xác định sản phẩm & Làm rõ vấn đề, ranh giới, đầu vào/ra, use case và chỉ tiêu; lập Product Requirements & Chương~\ref{chap:yeu-cau} \\
-    2. Đặc tả thiết kế & Kiến trúc, sơ đồ khối, máy trạng thái, phân chia phần cứng/phần mềm; lập Design Specification & Chương~\ref{chap:thiet-ke-he-thong} \\
-    3. Đặc tả thành phần & Hardware, Software và Test Specification & Chương~\ref{chap:phan-cung}--\ref{chap:kiem-chung} \\
-    4. Thiết kế và triển khai & Tính toán, chọn linh kiện, mô phỏng, schematic, PCB; viết firmware & Chương~\ref{chap:phan-cung}, \ref{chap:firmware} \\
-    5. Chế tạo và tích hợp & Đặt PCB, lắp ráp, bring-up từng khối, tích hợp phần cứng với firmware & Chưa thực hiện \\
-    6. Kiểm chứng & Chạy phép thử, đối chiếu với yêu cầu, lưu bằng chứng & Chương~\ref{chap:kiem-chung} \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+  \begin{tikzpicture}[
+      font=\small,
+      buoc/.style={draw, minimum width=4.4cm, minimum height=0.9cm, align=center},
+      nhanh/.style={draw, minimum width=3.6cm, minimum height=1.1cm, align=center},
+      chuong/.style={font=\footnotesize\itshape, text=black!70},
+      ->, >={Stealth[length=2.2mm]},
+    ]
+    \node[buoc] (yc) at (0,0) {Xác định yêu cầu};
+    \node[buoc] (dt) at (0,-1.5) {Đặc tả hệ thống\\(5 tài liệu đặc tả)};
+    \node[buoc] (pc) at (0,-3.0) {Phân chia hệ thống\\(phần cứng / phần mềm / giao diện)};
+    \node[nhanh] (hw) at (-4.4,-4.7) {Thiết kế phần cứng\\{\footnotesize\itshape\color{black!70}Chương~\ref{chap:phan-cung}}};
+    \node[nhanh] (ui) at (0,-4.7) {Thiết kế giao diện\\{\footnotesize\itshape\color{black!70}Mục~\ref{sec:giao-tiep}}};
+    \node[nhanh] (sw) at (4.4,-4.7) {Phát triển phần mềm\\{\footnotesize\itshape\color{black!70}Chương~\ref{chap:firmware}}};
+    \node[buoc] (tk) at (0,-6.4) {Tích hợp và kiểm thử};
+    \node[draw, diamond, aspect=2.2, inner sep=1pt, align=center] (dat) at (0,-8.0) {Đạt yêu cầu?};
+    \node[buoc, rounded corners] (xong) at (0,-9.6) {Hoàn thành};
+    \draw (yc) -- (dt);
+    \draw (dt) -- (pc);
+    \draw (pc.south) -- ++(0,-0.35) -| (hw.north);
+    \draw (pc) -- (ui);
+    \draw (pc.south) -- ++(0,-0.35) -| (sw.north);
+    \draw (hw.south) |- ($(tk.north)+(0,0.35)$) -- (tk.north);
+    \draw (ui) -- (tk);
+    \draw (sw.south) |- ($(tk.north)+(0,0.35)$);
+    \draw (tk) -- (dat);
+    \draw (dat) -- node[right, font=\footnotesize] {Có} (xong);
+    \draw (dat.west) -- node[above, font=\footnotesize] {Không} ++(-5.4,0) |- (dt.west);
+    \node[chuong, right=2mm of yc] {Chương~\ref{chap:yeu-cau}};
+    \node[chuong, right=2mm of dt] {Chương~\ref{chap:yeu-cau}--\ref{chap:kiem-chung}};
+    \node[chuong, right=2mm of pc] {Mục~\ref{sec:phan-chia}};
+    \node[chuong, right=2mm of tk] {Chương~\ref{chap:kiem-chung}};
+    \node[chuong, right=4mm of dat] {Chương~\ref{chap:ket-luan}};
+  \end{tikzpicture}
+  \caption{Quy trình thiết kế hệ thống nhúng áp dụng cho đề tài và chương tương ứng trong báo cáo}
+  \label{fig:quy-trinh}
+\end{figure}
 
 Phần cứng và firmware được phát triển song song sau khi Design Specification chốt giao diện giữa các khối. Mô phỏng được chạy ngay trong lúc thiết kế, không chờ có PCB: các khối tương tự như ngắt quá áp, mạch lái công tắc tải và dòng nạp tụ khi bật tải được mô phỏng bằng ngspice; phần logic của firmware được kiểm thử trên máy tính. Công cụ chính gồm KiCad 10 cho schematic và PCB, STM32CubeMX cùng CMake và VS Code cho firmware chạy FreeRTOS trên STM32F103.
 
-Tại thời điểm viết báo cáo, nhóm đã hoàn thành giai đoạn 1 đến 4: schematic rev~1.0 đã xuất đủ file sản xuất và firmware đã viết xong, phần logic qua toàn bộ host test. PCB chưa được chế tạo nên giai đoạn 5 chưa bắt đầu, và giai đoạn 6 mới có mô phỏng và host test. Các chỉ tiêu hiệu năng trong báo cáo vì thế là mục tiêu thiết kế đã được tính toán, chưa phải kết quả đo trên mẫu thử; Chương~\ref{chap:kiem-chung} nêu rõ phần nào đã kiểm chứng và phần nào còn chờ mẫu thử.
+Tại thời điểm viết báo cáo, nhóm đã hoàn thành các bước từ xác định yêu cầu tới thiết kế phần cứng và phần mềm: schematic rev~1.0 đã xuất đủ file sản xuất và firmware đã viết xong, phần logic qua toàn bộ host test. PCB chưa được chế tạo, nên bước tích hợp và kiểm thử mới có mô phỏng và host test. Các chỉ tiêu hiệu năng trong báo cáo vì thế là mục tiêu thiết kế đã được tính toán, chưa phải kết quả đo trên mẫu thử; Chương~\ref{chap:kiem-chung} nêu rõ phần nào đã kiểm chứng và phần nào còn chờ mẫu thử.
 
-\section{Phân công công việc}
+\section{Tổ chức nhóm và kế hoạch thực hiện}
 \label{sec:phan-cong}
 
-\canbosung{nhóm điền công việc chính của từng thành viên và cách phối hợp (họp, chia khối, rà soát chéo). Môn học yêu cầu báo cáo thể hiện việc phân chia và phối hợp công việc.}
+\subsection{Vai trò và phân công}
+
+\canbosung{vai trò của từng thành viên (ví dụ trưởng nhóm, thiết kế phần cứng, phát triển firmware) và các công việc chính mỗi người phụ trách. Môn học chấm cả cách làm việc nhóm.}
 
 \begin{table}[htbp]
   \centering
-  \caption{Phân công công việc}
+  \caption{Vai trò và phân công công việc}
   \label{tab:phan-cong}
   \small
-  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+  \begin{tabularx}{\textwidth}{@{}l l l X@{}}
     \toprule
-    Thành viên & MSSV & Công việc chính \\
+    Thành viên & MSSV & Vai trò & Công việc chính \\
     \midrule
-    Nguyễn Tuấn Minh & 2412108 & \canbosung{} \\
-    Nguyễn Quang Khải & 2411556 & \canbosung{} \\
-    Trần Hoàng Gia Hưng & 2633019 & \canbosung{} \\
+    Nguyễn Tuấn Minh & 2412108 & \canbosung{} & \canbosung{} \\
+    Nguyễn Quang Khải & 2411556 & \canbosung{} & \canbosung{} \\
+    Trần Hoàng Gia Hưng & 2633019 & \canbosung{} & \canbosung{} \\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\subsection{Cách phối hợp}
+
+\canbosung{lịch họp nhóm, quy tắc làm việc, cách chia khối và rà soát chéo giữa các thành viên.}
+
+\subsection{Kế hoạch và chi phí dự kiến}
+
+\canbosung{thời gian thực hiện, lịch các công việc theo tuần (biểu đồ Gantt) và chi phí dự kiến cho linh kiện, PCB, dụng cụ. Mục tiêu chi phí theo Product Requirements: linh kiện cho một bo mạch không quá 600.000 đồng, một mẫu thử hoàn chỉnh không quá 1.000.000 đồng.}
 
 \section{Cấu trúc báo cáo}
 \label{sec:cau-truc}
 
-Phần còn lại của báo cáo đi theo thứ tự của quy trình ở mục~\ref{sec:quy-trinh}. Chương~\ref{chap:yeu-cau} trình bày yêu cầu sản phẩm: use case, yêu cầu chức năng, chỉ tiêu hiệu năng và cơ sở chọn các chỉ tiêu đó. Chương~\ref{chap:thiet-ke-he-thong} trình bày kiến trúc hệ thống, gồm sơ đồ khối, giao diện giữa các khối, máy trạng thái và cách phân chia nhiệm vụ giữa phần cứng và firmware. Chương~\ref{chap:phan-cung} đi vào thiết kế từng khối phần cứng, từ phân bổ ngân sách sai số và thời gian tới chọn linh kiện, tính toán và bố trí PCB. Chương~\ref{chap:firmware} mô tả kiến trúc firmware trên FreeRTOS, thuật toán đánh giá bảo vệ và đường xử lý khẩn cấp trong ngắt. Chương~\ref{chap:kiem-chung} đối chiếu từng yêu cầu với phép thử, trình bày kết quả mô phỏng, host test và kế hoạch thử trên mẫu thử. Chương~\ref{chap:ket-luan} đánh giá mức độ đáp ứng yêu cầu, nêu hạn chế và hướng phát triển. Phụ lục gồm sơ đồ nguyên lý, danh mục linh kiện, bảng gán chân MCU và danh sách phép thử chi tiết.
+Phần còn lại của báo cáo đi theo thứ tự của quy trình ở Hình~\ref{fig:quy-trinh}. Chương~\ref{chap:yeu-cau} trình bày yêu cầu sản phẩm: use case, yêu cầu chức năng, yêu cầu phi chức năng và việc kiểm tra tính hợp lệ của bộ yêu cầu. Chương~\ref{chap:thiet-ke-he-thong} phân tích các vấn đề thiết kế của đề tài, rồi trình bày kiến trúc hệ thống, giao tiếp giữa các khối, cách phân chia nhiệm vụ giữa phần cứng, phần mềm và giao diện, cùng máy trạng thái. Chương~\ref{chap:phan-cung} đi vào thiết kế phần cứng, từ phân bổ ngân sách sai số và thời gian, chọn vi điều khiển, tới tính toán từng khối và bố trí PCB. Chương~\ref{chap:firmware} mô tả kiến trúc firmware trên FreeRTOS, thuật toán đánh giá bảo vệ, các lưu đồ giải thuật và đường xử lý khẩn cấp trong ngắt. Chương~\ref{chap:kiem-chung} đối chiếu từng yêu cầu với phép thử, trình bày kết quả mô phỏng, host test và kế hoạch thử trên mẫu thử. Chương~\ref{chap:ket-luan} đánh giá mức độ đáp ứng yêu cầu, nêu hạn chế và hướng phát triển. Phụ lục gồm sơ đồ nguyên lý, danh mục linh kiện, bảng gán chân MCU và danh sách phép thử chi tiết.
