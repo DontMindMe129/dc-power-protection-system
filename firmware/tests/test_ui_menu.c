@@ -92,7 +92,7 @@ static void i_time_stops_at_accepted_maximum(void)
     CHECK(config_validate(&ui.draft) == CFG_OK);
 }
 
-static void apply_cancel_and_scroll(void)
+static void apply_exit_and_scroll(void)
 {
     ui_t ui;
     char lines[UI_ROWS][UI_LINE_LEN];
@@ -101,7 +101,7 @@ static void apply_cancel_and_scroll(void)
     for (int i = 0; i < 20; i++)                     /* past the end: clamps */
         ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);
     ui_render_menu(&ui, lines);
-    CHECK(strstr(lines[UI_ROWS - 2], ">Cancel") != NULL);
+    CHECK(strstr(lines[UI_ROWS - 2], ">Exit") != NULL);
     CHECK(lines[UI_ROWS - 1][0] == '\0');            /* left for the system status */
 
     ev(&ui, BTN_UP, BTN_EV_PRESS, false);            /* Apply */
@@ -110,9 +110,40 @@ static void apply_cancel_and_scroll(void)
     ui_render_menu(&ui, lines);
     CHECK(strstr(lines[0], "TURN OFF") != NULL);
 
-    ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);          /* Cancel */
+    ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);          /* Exit */
     ok_click(&ui);
     CHECK(ui.mode == UI_OPERATE);
+}
+
+/* Holding OK leaves the menu from browse and edit, and never sends RECOVER. */
+static void ok_hold_leaves_menu(void)
+{
+    ui_t ui;
+    for (int edit = 0; edit < 2; edit++) {
+        ui_init(&ui);
+        ok_click(&ui);
+        if (edit) {
+            ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);  /* -> UV trip */
+            ok_click(&ui);
+            ev(&ui, BTN_UP, BTN_EV_PRESS, false);
+        }
+        CHECK(ui.mode == (edit ? UI_EDIT : UI_MENU));
+        ev(&ui, BTN_OK, BTN_EV_PRESS, false);
+        CHECK(ev(&ui, BTN_OK, BTN_EV_LONG, false) == UI_ACT_NONE);
+        CHECK(ui.mode == UI_OPERATE);
+        CHECK(ev(&ui, BTN_OK, BTN_EV_RELEASE, false) == UI_ACT_NONE);
+        CHECK(ui.mode == UI_OPERATE);                /* the release does not reopen it */
+    }
+    ok_click(&ui);                                   /* the unapplied edit is gone */
+    CHECK(ui.draft.vin_uv_trip_mv == active.vin_uv_trip_mv);
+
+    /* a FAULT during the hold: it must not turn into RECOVER */
+    ev(&ui, BTN_OK, BTN_EV_PRESS, false);
+    ui_on_fault(&ui);
+    CHECK(ev(&ui, BTN_OK, BTN_EV_LONG, false) == UI_ACT_NONE);
+    ev(&ui, BTN_OK, BTN_EV_RELEASE, false);
+    ev(&ui, BTN_OK, BTN_EV_PRESS, false);            /* a new hold does */
+    CHECK(ev(&ui, BTN_OK, BTN_EV_LONG, false) == UI_ACT_RECOVER);
 }
 
 static void render_fits_and_inverts_edit_row(void)
@@ -163,7 +194,8 @@ int main(void)
     edit_marks_custom_and_clamps();
     time_step_is_fine_below_one_second();
     i_time_stops_at_accepted_maximum();
-    apply_cancel_and_scroll();
+    apply_exit_and_scroll();
+    ok_hold_leaves_menu();
     render_fits_and_inverts_edit_row();
     fault_leaves_menu();
     return failures;

@@ -8,14 +8,16 @@
  *   OK hold 1 s       RECOVER (one per hold; only useful in FAULT)
  * Menu (browse):
  *   UP/DOWN           move the cursor
- *   OK                edit the item / Apply the draft / Cancel (leave menu)
+ *   OK                edit the item / Apply the draft / Exit
  * Menu (edit):
  *   UP/DOWN           change the value (auto-repeat while held)
  *   OK                back to browse
+ * Menu (browse or edit):
+ *   OK hold 1 s       leave the menu, same as Exit
  * ON/OFF works the same everywhere: the user can always turn the load OFF.
  *
  * Edits change a draft copy only. Apply sends the draft to the core task,
- * which checks state and validity; Cancel keeps the active configuration.
+ * which checks state and validity; leaving the menu drops a draft not applied.
  */
 #ifndef UI_MENU_H
 #define UI_MENU_H

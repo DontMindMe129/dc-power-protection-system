@@ -277,7 +277,8 @@ Nhóm đã xác nhận khi nút ON/phục hồi đang bị giữ lúc cấp ngu�
 | Mọi màn hình | Nhấn ON/OFF | Đầu ra đang ON → lệnh OFF; đang OFF → lệnh ON. Người dùng luôn tắt được tải, kể cả trong menu |
 | Vận hành | Nhấn ngắn MENU/OK | Mở menu cấu hình |
 | Vận hành | Giữ MENU/OK 1 s | Lệnh phục hồi, một lần cho mỗi lần giữ; chỉ có tác dụng trong FAULT |
-| Menu | UP/DOWN, OK | Chọn mục; OK để chỉnh mục, áp dụng (Apply) hoặc hủy (Cancel) bản đề nghị |
+| Menu | UP/DOWN, OK | Chọn mục; OK để chỉnh mục, áp dụng (Apply) hoặc thoát (Exit) |
+| Menu, chỉnh giá trị | Giữ MENU/OK 1 s | Về màn hình vận hành như Exit, bỏ bản đề nghị chưa áp dụng; không gửi lệnh phục hồi |
 | Chỉnh giá trị | UP/DOWN, OK | Đổi giá trị theo bước tại mục 4.1, giữ nút thì lặp; OK quay lại chọn mục |
 | Menu, chỉnh giá trị | Hệ thống vào FAULT | Tự về màn hình vận hành để hiện nguyên nhân, bỏ bản đề nghị chưa áp dụng; có thể mở lại menu trong FAULT |
 

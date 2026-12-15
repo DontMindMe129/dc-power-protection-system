@@ -6,7 +6,7 @@
 
 #include "fmt.h"
 
-typedef enum { K_MV, K_MA, K_MS, K_PROFILE, K_APPLY, K_CANCEL } kind_t;
+typedef enum { K_MV, K_MA, K_MS, K_PROFILE, K_APPLY, K_EXIT } kind_t;
 
 typedef struct {
     const char *name;     /* <= 9 chars */
@@ -31,7 +31,7 @@ static const item_t items[] = {
     { "Vd warn", K_MV, F(vdrop_warn_mv), CFG_VDROP_WARN_MIN_MV, CFG_VDROP_MAX_MV, 50 },
     { "Vd trip", K_MV, F(vdrop_trip_mv), CFG_VDROP_WARN_MIN_MV, CFG_VDROP_MAX_MV, 50 },
     { "Apply",   K_APPLY, 0, 0, 0, 0 },
-    { "Cancel",  K_CANCEL, 0, 0, 0, 0 },
+    { "Exit",    K_EXIT, 0, 0, 0, 0 },
 };
 #define ITEM_COUNT   (sizeof items / sizeof items[0])
 #define VISIBLE      (UI_ROWS - 2u)   /* row 0 = header, last row = system status */
@@ -120,14 +120,22 @@ ui_action_t ui_handle(ui_t *ui, const btn_event_t *ev, bool output_on,
         return (ev->type == BTN_EV_PRESS) ? (output_on ? UI_ACT_OFF : UI_ACT_ON)
                                           : UI_ACT_NONE;
 
+    /* Once per hold, and not for a hold that a FAULT took out of the menu:
+     * it was meant to leave the menu, not to clear a fault not yet seen. */
+    const bool ok_hold = ev->button == BTN_OK && ev->type == BTN_EV_LONG && !ui->ok_long;
     const bool ok = ok_short(ui, ev);
     const bool step = ev->type == BTN_EV_PRESS || ev->type == BTN_EV_REPEAT;
     const int dir = (ev->button == BTN_UP && step) ? -1     /* UP = towards the top */
                   : (ev->button == BTN_DOWN && step) ? 1 : 0;
 
+    if (ok_hold && ui->mode != UI_OPERATE) {
+        ui->mode = UI_OPERATE;
+        return UI_ACT_NONE;
+    }
+
     switch (ui->mode) {
     case UI_OPERATE:
-        if (ev->button == BTN_OK && ev->type == BTN_EV_LONG)
+        if (ok_hold)
             return UI_ACT_RECOVER;
         if (ok) {
             ui->mode = UI_MENU;
@@ -146,7 +154,7 @@ ui_action_t ui_handle(ui_t *ui, const btn_event_t *ev, bool output_on,
             case K_APPLY:
                 snprintf(ui->msg, sizeof ui->msg, "APPLYING...");
                 return UI_ACT_APPLY;
-            case K_CANCEL:
+            case K_EXIT:
                 ui->mode = UI_OPERATE;
                 break;
             default:

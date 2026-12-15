@@ -189,7 +189,7 @@ Kết quả gần nhất: 7/7 đạt ngày 2026-12-15, sau khi sửa xử lý m�
 | `test_state_machine` | Nguồn lên chậm vẫn tới READY; V_in không lên thì FAULT sau 2 s kèm nguyên nhân; phục hồi bị từ chối báo đúng lý do, giữ FAULT/OFF, rồi phục hồi thành công; ON/OFF và ON/lỗi cùng lượt; ON ngoài READY không được lưu; bảng HW_OCP khi khởi động và quy trình clear; cạnh nhiễu PB12 không ghi Flash; đổi cấu hình chỉ ở READY/FAULT | TS-SW-02, 06, 07, 08, 11 | Logic chính; reset thật ở từng trạng thái và việc ghi Flash phải thử trên board |
 | `test_measure` | Quy đổi ×7,6 và 0,6 V/A; bù rail bằng VREFINT; tiêu chí VREFINT invalid; hệ số/offset hiệu chuẩn; trung bình 4 mẫu; bỏ một lượt quét lỗi đơn lẻ, khởi động lại khi lỗi hai lượt hoặc mất lượt quét | TS-SW-09; hỗ trợ TS-HW-04, 05 | Logic quy đổi; sai số thực phải đo trên board |
 | `test_debounce` | Dội phím tạo đúng một PRESS/RELEASE; nhấn dài 1 s một lần; lặp chỉ cho UP/DOWN; nút giữ lúc khởi động bị khóa tới khi nhả | TS-SW-10 | Logic nút |
-| `test_ui_menu` | ON/OFF đảo theo trạng thái đầu ra; giữ OK 1 s gửi một lệnh phục hồi; chỉnh giá trị đánh dấu CUSTOM và kẹp miền; bước thời gian; Apply/Cancel; thoát menu khi FAULT; vẽ màn hình vừa 8×21 | TS-SW-10 | Logic menu; hiển thị thực xem trên OLED |
+| `test_ui_menu` | ON/OFF đảo theo trạng thái đầu ra; giữ OK 1 s gửi một lệnh phục hồi; chỉnh giá trị đánh dấu CUSTOM và kẹp miền; bước thời gian; Apply/Exit; giữ OK 1 s thoát menu mà không gửi phục hồi; thoát menu khi FAULT; vẽ màn hình vừa 8×21 | TS-SW-10 | Logic menu; hiển thị thực xem trên OLED |
 | `test_fmt` | Định dạng số hiển thị | TS-SW-10 | Phụ trợ |
 
 Host test chỉ là bằng chứng cho mức logic. Mỗi nhóm TS-SW vẫn cần bản ghi theo mục 7.1 và, khi tiêu chí liên quan GPIO hoặc timing, lượt chạy trên board.

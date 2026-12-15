@@ -183,7 +183,7 @@ Một bộ cấu hình chỉ được áp dụng khi qua các quy tắc ở Bả
 Máy trạng thái ở Hình~\ref{fig:trang-thai} được viết thành một hàm nhận đầu vào (số đo, lỗi, lệnh) và trả về quyết định (bật hay tắt tải, có xóa mạch chốt không). Hàm không đụng phần cứng nên kiểm thử được trên máy tính. Thứ tự ưu tiên theo đặc tả: lỗi thắng mọi lệnh; OFF thắng ON khi đến cùng lúc; lệnh không hợp trạng thái bị từ chối kèm thông báo (\req{FR-02}). Khi phục hồi không đạt, firmware báo nguyên nhân cụ thể (\req{FR-11}).
 
 \label{sec:ui-sw}
-Task ui đọc 4 nút mỗi 5 ms và lọc dội trong 20 ms. Nút ON/OFF luôn bật hoặc tắt được tải, kể cả khi đang ở menu. Nhấn ngắn MENU/OK mở menu cấu hình; giữ 1 s là lệnh phục hồi. Trong menu, UP/DOWN chọn mục và đổi giá trị, OK để xác nhận; chọn Apply thì gửi cấu hình cho task core, chọn Cancel thì bỏ.
+Task ui đọc 4 nút mỗi 5 ms và lọc dội trong 20 ms. Nút ON/OFF luôn bật hoặc tắt được tải, kể cả khi đang ở menu. Nhấn ngắn MENU/OK mở menu cấu hình; giữ 1 s ở màn hình chính là lệnh phục hồi. Trong menu, UP/DOWN chọn mục và đổi giá trị, OK để xác nhận; chọn Apply thì gửi cấu hình cho task core, chọn Exit hoặc giữ MENU/OK 1 s thì thoát và bỏ các thay đổi chưa áp dụng.
 
 Màn hình OLED hiển thị 8 dòng: trạng thái hệ thống và đầu ra, bốn giá trị \Vin, \Vload, \Iload, \Vdrop, các cảnh báo và lỗi đang có, kết quả lệnh gần nhất. Màn hình vẽ lại mỗi 100 ms, đạt yêu cầu $\le 200$ ms của \req{PR-PERF-08}. Lỗi màn hình hay UART không ảnh hưởng chức năng bảo vệ.
 
