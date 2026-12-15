@@ -9,5 +9,17 @@
 \chuaviet
 
 \section{Hướng phát triển}
-\chuaviet
+\label{sec:huong-phat-trien}
+
+\paragraph{Ngưỡng ngắt nhanh chỉnh được} Trong thiết kế hiện tại, HW\_OCP chỉ có một ngưỡng cố định, khoảng 2,25 A (Mục~\ref{sec:hw-ocp}). Ngưỡng này vừa bảo vệ tải, vừa giới hạn dòng qua thiết bị. Như vậy là đủ cho miền dòng của đề tài: 1 A liên tục và đến 2 A trong thời gian ngắn. Nếu dùng cho nhiều loại tải hơn, hai nhiệm vụ này cần hai ngưỡng khác nhau. Tải nhỏ cần ngắt nhanh ở dòng thấp hơn nhiều, còn tải lớn cần ngưỡng cao hơn 2,25 A.
+
+Hướng cải tiến là tách HW\_OCP thành hai ngưỡng:
+\begin{itemize}
+  \item Ngưỡng bảo vệ tải chỉnh được theo từng tải. MCU đặt mức so sánh qua một bộ chuyển đổi số -- tương tự (DAC), còn comparator vẫn tự ngắt tải nên thời gian ngắt không phụ thuộc firmware.
+  \item Ngưỡng bảo vệ thiết bị cố định, đặt bằng điện trở theo khả năng chịu dòng của đường công suất. Ngưỡng bảo vệ tải luôn phải thấp hơn ngưỡng này; nếu firmware đặt sai, ngưỡng cố định vẫn ngắt tải.
+\end{itemize}
+
+Khi cấp nguồn hoặc reset, ngưỡng chỉnh được phải về mức thấp nhất. MCU chỉ cho phép bật tải sau khi đọc lại và xác nhận ngưỡng đã đặt đúng.
+
+Chỉnh được ngưỡng không làm tăng khả năng chịu dòng của thiết bị. Muốn dùng với tải trên 2 A, cần chọn trước dòng lớn nhất, rồi tính lại MOSFET, đường đồng, đầu nối, cầu chì và điện trở đo dòng theo mức đó. Điện trở đo dòng phải cân nhắc giữa dải đo và sai số: dải đo càng rộng thì phép đo ở dòng nhỏ càng kém chính xác.
 
