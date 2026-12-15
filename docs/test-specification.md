@@ -1,6 +1,6 @@
 # Đặc tả kiểm thử sơ bộ
 
-> Bản v0.2, ngày 2026-12-09. Tài liệu mô tả kế hoạch, phương pháp và tiêu chí kiểm chứng của phiên bản rebuild. Bản v0.2 điền các giá trị firmware đã chốt (Software Spec v0.2), cập nhật tiêu chí theo hai quyết định của nhóm (người dùng chọn ngưỡng dòng theo nguồn; che V_drop 20 ms sau khi ON) và ghi bằng chứng host test tại mục 5.0. Trên phần cứng, mọi phép thử vẫn ở trạng thái chưa thực hiện. Các điều kiện còn mở được ghi tại mục 7.3 và phải được hoàn thiện trước khi thực hiện hoặc kết luận phép thử liên quan.
+> Bản v0.2, ngày 2026-12-09, cập nhật 2026-12-15. Tài liệu mô tả kế hoạch, phương pháp và tiêu chí kiểm chứng của phiên bản rebuild. Bản v0.2 điền các giá trị firmware đã chốt (Software Spec v0.2), cập nhật tiêu chí theo hai quyết định của nhóm (người dùng chọn ngưỡng dòng theo nguồn; che V_drop 20 ms sau khi ON) và ghi bằng chứng host test tại mục 5.0. Trên phần cứng, mọi phép thử vẫn ở trạng thái chưa thực hiện. Các điều kiện còn mở được ghi tại mục 7.3 và phải được hoàn thiện trước khi thực hiện hoặc kết luận phép thử liên quan.
 
 ## 1. Phạm vi và phương pháp
 
@@ -180,16 +180,16 @@ cmake -S firmware/tests -B firmware/tests/build -G Ninja
 cmake --build firmware/tests/build && ctest --test-dir firmware/tests/build --output-on-failure
 ```
 
-Kết quả gần nhất: 7/7 đạt tại commit `2df72df`, ngày 2026-12-09. Để kiểm tra test có bắt được lỗi, đã thử cố ý đổi phép so sánh `>` thành `>=` trong giám sát và bỏ khóa nút lúc khởi động; các test tương ứng báo lỗi như mong đợi.
+Kết quả gần nhất: 7/7 đạt ngày 2026-12-15, sau khi sửa xử lý mẫu ADC lỗi đơn lẻ, menu khi có FAULT và bản ghi HW_OCP do nhiễu. Để kiểm tra test có bắt được lỗi, đã thử cố ý đổi phép so sánh `>` thành `>=` trong giám sát, bỏ khóa nút lúc khởi động và đảo từng sửa đổi nêu trên; các test tương ứng báo lỗi như mong đợi.
 
 | File test | Nội dung đã kiểm | Nhóm phép thử | Mức bao phủ |
 | --- | --- | --- | --- |
 | `test_config` | Ba profile tự hợp lệ; từ chối cảnh báo dòng >0,95 A, ngắt quá áp tại mức OVP phần cứng, khoảng cách V_drop <0,2 V | TS-SW-01 | Một phần: chưa thử từng quy tắc tại mục 4.1 của Software Spec; giới hạn trạng thái áp dụng nằm ở tầng task, chưa có host test |
-| `test_monitor` | Ngưỡng và biên dòng, V_in, V_drop; xác nhận 2 lượt; thời gian trước/đúng hạn; reset bộ đếm và hysteresis; bộ đếm chỉ chạy khi ON; che V_drop 20 ms; dữ liệu invalid; nhiều nguyên nhân cùng lúc | TS-SW-03, 04, 05, 09 | Phần logic đầy đủ theo danh sách |
-| `test_state_machine` | Nguồn lên chậm vẫn tới READY; V_in không lên thì FAULT sau 2 s kèm nguyên nhân; phục hồi bị từ chối báo đúng lý do, giữ FAULT/OFF, rồi phục hồi thành công | TS-SW-02, 07 | Mỏng: chưa có ON/OFF đồng thời, bảng HW_OCP khi khởi động, quy trình clear, reset ở từng trạng thái, bao phủ mọi nhánh (TS-SW-06, 08, 11) |
-| `test_measure` | Quy đổi ×7,6 và 0,6 V/A; bù rail bằng VREFINT; tiêu chí VREFINT invalid; hệ số/offset hiệu chuẩn; trung bình 4 mẫu | TS-SW-09; hỗ trợ TS-HW-04, 05 | Logic quy đổi; sai số thực phải đo trên board |
+| `test_monitor` | Ngưỡng và biên dòng, V_in, V_drop; xác nhận 2 lượt; thời gian trước/đúng hạn; reset bộ đếm và hysteresis; bộ đếm chỉ chạy khi ON; che V_drop 20 ms; dữ liệu invalid; một lượt invalid đơn lẻ giữ cảnh báo và bộ đếm; nhiều nguyên nhân cùng lúc | TS-SW-03, 04, 05, 09 | Phần logic đầy đủ theo danh sách |
+| `test_state_machine` | Nguồn lên chậm vẫn tới READY; V_in không lên thì FAULT sau 2 s kèm nguyên nhân; phục hồi bị từ chối báo đúng lý do, giữ FAULT/OFF, rồi phục hồi thành công; ON/OFF và ON/lỗi cùng lượt; ON ngoài READY không được lưu; bảng HW_OCP khi khởi động và quy trình clear; cạnh nhiễu PB12 không ghi Flash; đổi cấu hình chỉ ở READY/FAULT | TS-SW-02, 06, 07, 08, 11 | Logic chính; reset thật ở từng trạng thái và việc ghi Flash phải thử trên board |
+| `test_measure` | Quy đổi ×7,6 và 0,6 V/A; bù rail bằng VREFINT; tiêu chí VREFINT invalid; hệ số/offset hiệu chuẩn; trung bình 4 mẫu; bỏ một lượt quét lỗi đơn lẻ, khởi động lại khi lỗi hai lượt hoặc mất lượt quét | TS-SW-09; hỗ trợ TS-HW-04, 05 | Logic quy đổi; sai số thực phải đo trên board |
 | `test_debounce` | Dội phím tạo đúng một PRESS/RELEASE; nhấn dài 1 s một lần; lặp chỉ cho UP/DOWN; nút giữ lúc khởi động bị khóa tới khi nhả | TS-SW-10 | Logic nút |
-| `test_ui_menu` | ON/OFF đảo theo trạng thái đầu ra; giữ OK 1 s gửi một lệnh phục hồi; chỉnh giá trị đánh dấu CUSTOM và kẹp miền; bước thời gian; Apply/Cancel; vẽ màn hình vừa 8×21 | TS-SW-10 | Logic menu; hiển thị thực xem trên OLED |
+| `test_ui_menu` | ON/OFF đảo theo trạng thái đầu ra; giữ OK 1 s gửi một lệnh phục hồi; chỉnh giá trị đánh dấu CUSTOM và kẹp miền; bước thời gian; Apply/Cancel; thoát menu khi FAULT; vẽ màn hình vừa 8×21 | TS-SW-10 | Logic menu; hiển thị thực xem trên OLED |
 | `test_fmt` | Định dạng số hiển thị | TS-SW-10 | Phụ trợ |
 
 Host test chỉ là bằng chứng cho mức logic. Mỗi nhóm TS-SW vẫn cần bản ghi theo mục 7.1 và, khi tiêu chí liên quan GPIO hoặc timing, lượt chạy trên board.
@@ -255,14 +255,14 @@ Host test chỉ là bằng chứng cho mức logic. Mỗi nhóm TS-SW vẫn cầ
 - **Yêu cầu và mục tiêu** — Software Spec mục 3, hành vi đã xác nhận. Kiểm tra mất cập nhật, invalid và dữ liệu dùng chung.
 - **Điều kiện và thực hiện** — Ngăn một hoặc nhiều kênh cập nhật, báo lỗi ADC mà driver hỗ trợ hoặc đưa dữ liệu quá hạn; thử ở INITIALIZING, READY, RUNNING/WARNING và RECOVERING. Thử cập nhật xen kẽ đọc dữ liệu/cấu hình.
 - **Tiêu chí đạt** — Chưa có dữ liệu đầu tiên thì INITIALIZING/OFF. Khi xác định dữ liệu mất hiệu lực, ngăn ON nếu OFF; đang ON thì OFF/FAULT và ghi lỗi giám sát. Không phục hồi thành công khi dữ liệu bắt buộc invalid; không dùng lẫn bộ dữ liệu/cấu hình chưa công bố trọn vẹn.
-- **Bằng chứng và TBD** — Timestamp, cờ hợp lệ, trạng thái và yêu cầu đầu ra. Tiêu chí theo Software Spec mục 3: dữ liệu invalid khi không có lượt quét mới trong 10 ms, VDD tính từ VREFINT ngoài 2,8–3,6 V, hoặc chưa đủ 4 mẫu trung bình; khi ON, hai lượt invalid liên tiếp thì OFF/FAULT. Biến thể trên board: dừng trigger ADC. Phân biệt sự cố thật với điều kiện điện bất thường nhưng phép đo vẫn hợp lệ. Logic đã có trong `test_monitor` và `test_measure`.
+- **Bằng chứng và TBD** — Timestamp, cờ hợp lệ, trạng thái và yêu cầu đầu ra. Tiêu chí theo Software Spec mục 3: dữ liệu invalid khi không có lượt quét mới trong 10 ms, VDD tính từ VREFINT ngoài 2,8–3,6 V, hoặc chưa đủ 4 mẫu trung bình; khi ON, hai lượt invalid liên tiếp thì OFF/FAULT, một lượt đơn lẻ thì không và không xóa bộ đếm thời gian. Biến thể trên board: dừng trigger ADC. Phân biệt sự cố thật với điều kiện điện bất thường nhưng phép đo vẫn hợp lệ. Logic đã có trong `test_monitor` và `test_measure`.
 
 ### TS-SW-10 — Buttons, Display và cấu hình qua UI
 
 - **Yêu cầu và mục tiêu** — FR-01, 02, 06, 08, 11; Software Spec mục 8. Kiểm tra thao tác và thông tin hiển thị.
 - **Điều kiện và thực hiện** — Thử nhấn/giữ/thả/dội nút, chỉnh/xác nhận/hủy cấu hình và chuyển màn hình khi có warning/fault. Giữ nút ON hoặc phục hồi lúc cấp nguồn/reset; sau đó nhả/nhấn lại. Lặp khi nút có nhiều chức năng theo UI thực tế.
 - **Tiêu chí đạt** — Một thao tác được nhận đúng số lần, giữ ON/phục hồi không tạo lặp lệnh. Nút giữ lúc khởi động chỉ nhận thao tác mới sau nhả/nhấn lại. Hiển thị đúng dữ liệu, đơn vị, cấu hình, trạng thái và nguyên nhân; dữ liệu invalid không bị trình bày như dữ liệu hiện tại. Menu không tự bật/clear lỗi hoặc cản xử lý bảo vệ.
-- **Bằng chứng và TBD** — Log thao tác, ảnh/video màn hình và trạng thái. Bốn nút và sơ đồ thao tác theo Software Spec mục 8.1: chống dội 20 ms, giữ MENU/OK 1 s để phục hồi, lặp UP/DOWN sau 500 ms mỗi 100 ms; ON/OFF phải tắt được tải cả khi đang trong menu. Dữ liệu invalid hiển thị "--". Logic đã có trong `test_debounce` và `test_ui_menu`; chu kỳ hiển thị đo tại TS-IN-05.
+- **Bằng chứng và TBD** — Log thao tác, ảnh/video màn hình và trạng thái. Bốn nút và sơ đồ thao tác theo Software Spec mục 8.1: chống dội 20 ms, giữ MENU/OK 1 s để phục hồi, lặp UP/DOWN sau 500 ms mỗi 100 ms; ON/OFF phải tắt được tải cả khi đang trong menu. Gây lỗi khi đang ở menu: màn hình phải tự về màn hình vận hành và hiện nguyên nhân; cảnh báo hiện ở dòng cuối menu. Rút rồi cắm lại OLED, và reset MCU lúc đang vẽ: màn hình phải hoạt động lại, bảo vệ không gián đoạn. Dữ liệu invalid hiển thị "--". Logic đã có trong `test_debounce` và `test_ui_menu`; chu kỳ hiển thị đo tại TS-IN-05.
 
 ### TS-SW-11 — Bao phủ state diagram
 
@@ -367,7 +367,7 @@ Kết quả vượt giới hạn được ghi không đạt khi hệ đo đủ c
 | Nguồn, tải và thiết bị cụ thể | Miền áp/dòng, khả năng tạo vượt ngưỡng, độ chính xác và năng lượng | HW Design và chuẩn bị thiết bị trước thử công suất |
 | Miền sự cố đầu vào/đầu ra, dòng sự cố và năng lượng | TS-HW-01, 05, 09, 10; TS-IN-03, 07 | HW Spec mục 7 và lựa chọn linh kiện/phương án bảo vệ |
 | Hiệu chuẩn từng board (VREFINT, hệ số/offset) | TS-HW-04, 05; TS-IN-02, 05 | Đo trên board trước các phép thử sai số. Cấu hình, hysteresis, tuổi dữ liệu và timeout đã chốt tại Software Spec v0.2 |
-| Host test cho các nhánh state machine còn thiếu | TS-SW-06, 07, 08, 11 | Bổ sung trước bring-up: ON/OFF đồng thời, bảng HW_OCP khi khởi động, clear thất bại/tái xuất hiện, reset ở từng trạng thái |
+| Reset thật ở từng trạng thái | TS-SW-08, 11 | Thử trên board; các nhánh logic của state machine đã có host test (mục 5.0) |
 | Điểm thử, miền nhiệt, thời gian ổn định và số lần lặp | Sai số, nhiệt, dòng rò, liên tục/ngắn hạn, rail và độ lặp ngưỡng | HW Design và kế hoạch chạy thử cuối cùng |
 | Cách xác nhận ngắt thực tế, tốc độ biến đổi và mức vượt ngưỡng | TS-HW-07, 09; TS-IN-03, 04 | Thiết kế bàn thử và thiết bị đo; ghi mốc cho từng dạng thử |
 | Độ không bảo đảm và quy tắc kết luận | Khả năng chứng minh sai số, dòng rò, ngưỡng, thời gian và ripple | Chọn thang/đầu đo, đánh giá hệ đo trước kết luận định lượng |
