@@ -190,7 +190,6 @@ static void core_task(void *arg)
         in.power_good    = fault_io_power_good();
         in.ocp_event     = (ev & FAULT_IO_EV_OCP) != 0u;
         in.power_event   = (ev & FAULT_IO_EV_POWER) != 0u;
-        in.clock_event   = false;   /* CSS ends in NMI + IWDG reset, see fault_io */
         in.ocp_record    = fault_log_ocp_record();
         read_commands(&in);
 

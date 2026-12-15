@@ -33,10 +33,9 @@ enum {
     FAULT_POWER        = 1u << 8,  /* POWER_GOOD_MCU went LOW (PB14)              */
     FAULT_DATA         = 1u << 9,  /* measurement data became invalid while ON    */
     FAULT_CONFIG       = 1u << 10, /* active (default) configuration invalid      */
-    FAULT_CLOCK        = 1u << 11, /* HSE clock failure (CSS); needs a reset      */
-    FAULT_INIT_TIMEOUT = 1u << 12, /* startup could not get valid data in time    */
+    FAULT_INIT_TIMEOUT = 1u << 11, /* startup could not get valid data in time    */
 };
-#define FAULT_COUNT 13u
+#define FAULT_COUNT 12u
 
 /* Current warnings (bitmask), FR-08. */
 enum {
@@ -64,7 +63,6 @@ typedef enum {
     RES_RECOVER_FAIL_VIN,      /* V_in outside the range allowed by the config    */
     RES_RECOVER_FAIL_ACTIVE,   /* a trip condition / HW_OCP event still present   */
     RES_RECOVER_FAIL_CLEAR,    /* HW_OCP latch still set after the clear pulse       */
-    RES_RECOVER_FAIL_CLOCK,    /* clock fault cannot be recovered without a reset    */
 } sm_result_t;
 
 const char *state_name(sys_state_t s);         /* "RUNNING" ...      */

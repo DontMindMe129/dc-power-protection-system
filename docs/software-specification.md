@@ -329,7 +329,7 @@ Cơ chế là tách công việc phản ứng bảo vệ khỏi công việc UI/
 
 Ước lượng ngắt phần mềm theo mức: chờ mẫu kế ≤1 ms + trung bình 4 mẫu đạt ngưỡng ≤4 ms + xác nhận 2 lượt +1 ms + xử lý và GPIO ≪0,1 ms ≈ 6 ms, còn khoảng 4 ms cho Sensing và Power Switch trong ngân sách 10 ms. Đây là ước lượng; phải đo toàn đường tại Test Spec TS-IN-04. Stack được ước lượng tĩnh bằng phân tích call graph của trình biên dịch (không có đệ quy) và phải đối chiếu high-water mark trên board.
 
-Watchdog: IWDG với thời hạn 0,67–1,33 s (dao động LSI 30–60 kHz), thiết kế theo trường hợp xấu nhất 0,67 s. Task wdog chỉ làm mới khi core, ui, disp và heartbeat đều đã báo sống trong chu kỳ, nên treo một task, đói CPU hoặc ngắt bị che đều dẫn tới reset. Chính sách lỗi không phục hồi được (assert, tràn stack, hết heap, HardFault, lỗi khởi tạo HAL): đưa đầu ra OFF rồi để IWDG reset; sau reset chạy lại Startup Checks và ghi lý do reset để chẩn đoán. Mất xung HSE (CSS) tạo FAULT riêng, chỉ thoát bằng reset.
+Watchdog: IWDG với thời hạn 0,67–1,33 s (dao động LSI 30–60 kHz), thiết kế theo trường hợp xấu nhất 0,67 s. Task wdog chỉ làm mới khi core, ui, disp và heartbeat đều đã báo sống trong chu kỳ, nên treo một task, đói CPU hoặc ngắt bị che đều dẫn tới reset. Chính sách lỗi không phục hồi được (assert, tràn stack, hết heap, HardFault, lỗi khởi tạo HAL): đưa đầu ra OFF rồi để IWDG reset; sau reset chạy lại Startup Checks và ghi lý do reset để chẩn đoán. Mất xung HSE (CSS) xử lý như lỗi không phục hồi được, không qua trạng thái FAULT: NMI đưa đầu ra OFF rồi IWDG reset. Nếu thạch anh vẫn hỏng, MCU lặp lại reset với đầu ra OFF; khi đó OLED có thể còn giữ hình cũ vì không được vẽ lại.
 
 ## 10. Chẩn đoán và kiểm chứng dự kiến
 

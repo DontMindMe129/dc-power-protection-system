@@ -38,9 +38,6 @@ static uint32_t operating_faults(const sm_in_t *in)
     if (in->power_event || !in->power_good) {
         f |= FAULT_POWER;
     }
-    if (in->clock_event) {
-        f |= FAULT_CLOCK;
-    }
     return f;
 }
 
@@ -68,10 +65,6 @@ static void step_init(sm_t *sm, const sm_in_t *in, sm_out_t *out)
         set_result(sm, RES_RECOVER_REJECTED_STATE);
     }
 
-    if (in->clock_event) {
-        enter_fault(sm, FAULT_CLOCK);
-        return;
-    }
     if (in->ocp_event) {
         /* over-current during startup; the ISR wrote the record if the latch holds */
         enter_fault(sm, FAULT_HW_OCP);
@@ -165,10 +158,6 @@ static void step_fault(sm_t *sm, const sm_in_t *in, sm_out_t *out)
     }
 
     /* Recovery Checks, SW Spec 6.3 / Design Spec 6.5 */
-    if (sm->faults & FAULT_CLOCK) {
-        set_result(sm, RES_RECOVER_FAIL_CLOCK);
-        return;
-    }
     const sm_result_t blocked = recover_blocked(in);
     if (blocked != RES_NONE) {
         set_result(sm, blocked);
@@ -191,12 +180,10 @@ static void step_recovering(sm_t *sm, const sm_in_t *in, sm_out_t *out)
     /* a new fault during recovery stops it (the latch itself is expected set) */
     uint32_t f = in->trip;
     f |= (in->power_event || !in->power_good) ? FAULT_POWER : 0u;
-    f |= in->clock_event ? FAULT_CLOCK : 0u;
     if (f != 0u) {
         enter_fault(sm, f);
         set_result(sm, (f & FAULT_POWER) ? RES_RECOVER_FAIL_POWER
-                     : (f & FAULT_CLOCK) ? RES_RECOVER_FAIL_CLOCK
-                                         : RES_RECOVER_FAIL_ACTIVE);
+                                        : RES_RECOVER_FAIL_ACTIVE);
         return;
     }
     if (in->cmd_on) {

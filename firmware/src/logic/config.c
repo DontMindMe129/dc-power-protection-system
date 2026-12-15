@@ -47,7 +47,7 @@ cfg_result_t config_validate(const protection_config_t *c)
      * the 1 s short-term limit, not 1 s *plus* the latency (Design Spec 6.3).
      */
     if (c->i_time_ms < CFG_TIME_MIN_MS ||
-        c->i_time_ms + CFG_TRIP_LATENCY_MS > CFG_I_SHORT_TIME_MS) {
+        c->i_time_ms > CFG_I_SHORT_TIME_MS - CFG_TRIP_LATENCY_MS) {
         return CFG_ERR_I_TIME;
     }
 

@@ -27,7 +27,6 @@ const char *fault_short_name(uint32_t bit)
     case FAULT_POWER:        return "PWR";
     case FAULT_DATA:         return "DATA";
     case FAULT_CONFIG:       return "CFG";
-    case FAULT_CLOCK:        return "CLK";
     case FAULT_INIT_TIMEOUT: return "INIT";
     default:                 return "?";
     }
@@ -61,7 +60,6 @@ const char *result_text(sm_result_t r)
     case RES_RECOVER_FAIL_VIN:       return "RECOVER FAIL: VIN";
     case RES_RECOVER_FAIL_ACTIVE:    return "RECOVER FAIL: ACTIVE";
     case RES_RECOVER_FAIL_CLEAR:     return "RECOVER FAIL: OCP";
-    case RES_RECOVER_FAIL_CLOCK:     return "CLK FAIL: RESET MCU";
     }
     return "?";
 }
