@@ -27,7 +27,7 @@ static const item_t items[] = {
     { "OV time", K_MS, F(vin_ov_time_ms), CFG_TIME_MIN_MS, CFG_TIME_MAX_MS, 0 },
     { "I warn",  K_MA, F(i_warn_ma), CFG_I_WARN_MIN_MA, CFG_I_CONT_MAX_MA, 50 },
     { "I trip",  K_MA, F(i_trip_ma), CFG_I_WARN_MIN_MA, CFG_I_SHORT_MAX_MA, 50 },
-    { "I time",  K_MS, F(i_time_ms), CFG_TIME_MIN_MS, CFG_I_SHORT_TIME_MS, 0 },
+    { "I time",  K_MS, F(i_time_ms), CFG_TIME_MIN_MS, CFG_I_TIME_MAX_MS, 0 },
     { "Vd warn", K_MV, F(vdrop_warn_mv), CFG_VDROP_WARN_MIN_MV, CFG_VDROP_MAX_MV, 50 },
     { "Vd trip", K_MV, F(vdrop_trip_mv), CFG_VDROP_WARN_MIN_MV, CFG_VDROP_MAX_MV, 50 },
     { "Apply",   K_APPLY, 0, 0, 0, 0 },

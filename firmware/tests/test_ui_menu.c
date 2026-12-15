@@ -65,16 +65,31 @@ static void time_step_is_fine_below_one_second(void)
     ui_t ui;
     ui_init(&ui);
     ok_click(&ui);
+    for (int i = 0; i < 5; i++)                      /* -> UV time (index 5) */
+        ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);
+    ok_click(&ui);
+    ui.draft.vin_uv_time_ms = 1000;
+    ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);
+    CHECK(ui.draft.vin_uv_time_ms == 990);
+    ev(&ui, BTN_UP, BTN_EV_PRESS, false);
+    CHECK(ui.draft.vin_uv_time_ms == 1000);
+    ev(&ui, BTN_UP, BTN_EV_PRESS, false);
+    CHECK(ui.draft.vin_uv_time_ms == 1100);
+}
+
+/* The menu must not offer an I time that Apply rejects. */
+static void i_time_stops_at_accepted_maximum(void)
+{
+    ui_t ui;
+    ui_init(&ui);
+    ok_click(&ui);
     for (int i = 0; i < 9; i++)                      /* -> I time (index 9) */
         ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);
     ok_click(&ui);
-    ui.draft.i_time_ms = 1000;
-    ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);
+    for (int i = 0; i < 200; i++)
+        ev(&ui, BTN_UP, BTN_EV_REPEAT, false);
     CHECK(ui.draft.i_time_ms == 990);
-    ev(&ui, BTN_UP, BTN_EV_PRESS, false);
-    CHECK(ui.draft.i_time_ms == 1000);
-    ev(&ui, BTN_UP, BTN_EV_PRESS, false);            /* capped at 1 s */
-    CHECK(ui.draft.i_time_ms == 1000);
+    CHECK(config_validate(&ui.draft) == CFG_OK);
 }
 
 static void apply_cancel_and_scroll(void)
@@ -147,6 +162,7 @@ int main(void)
     ok_hold_recovers_once_without_menu();
     edit_marks_custom_and_clamps();
     time_step_is_fine_below_one_second();
+    i_time_stops_at_accepted_maximum();
     apply_cancel_and_scroll();
     render_fits_and_inverts_edit_row();
     fault_leaves_menu();
