@@ -20,6 +20,14 @@ static bool confirmed(uint8_t *cnt, bool cond)
     return *cnt >= MON_TRIP_CONFIRM;
 }
 
+/* Time passes in a band without a new value to judge it. */
+static void band_hold(band_t *b, uint32_t dt_ms)
+{
+    if (b->active) {
+        b->elapsed_ms = sat_add(b->elapsed_ms, dt_ms);
+    }
+}
+
 /*
  * Warning band with hysteresis. The allowed-time counter runs only while the
  * output is ON and the value stays in the band continuously; leaving the band
@@ -55,9 +63,18 @@ monitor_result_t monitor_step(monitor_t *m, const protection_config_t *c,
     if (!x->valid) {
         if (confirmed(&m->cnt_data, output_on)) {
             r.trip |= FAULT_DATA;
+        } else if (output_on) {
+            /* One lost evaluation: keep the warnings and let the timers run.
+             * Clearing them would let a noise sample extend the time above 1 A. */
+            band_hold(&m->uv, dt_ms);
+            band_hold(&m->ov, dt_ms);
+            band_hold(&m->ih, dt_ms);
+            r.warn = m->warn;
+            return r;
         }
         m->uv = m->ov = m->ih = (band_t){0};
         m->vdrop_warn = false;
+        m->warn = 0;
         m->cnt_uv = m->cnt_ov = m->cnt_i = m->cnt_vdrop = 0;
         return r;
     }
@@ -124,6 +141,7 @@ monitor_result_t monitor_step(monitor_t *m, const protection_config_t *c,
         m->cnt_vdrop = 0;
     }
 
+    m->warn = r.warn;
     return r;
 }
 

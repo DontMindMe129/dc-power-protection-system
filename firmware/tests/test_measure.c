@@ -91,6 +91,43 @@ static void moving_average(void)
     CHECK(mavg_push(&f, -4) == -4);     /* -3.5 rounds away from zero */
 }
 
+/* SW Spec 3: one implausible scan costs one evaluation, not the average. */
+static void filter_tolerates_one_bad_scan(void)
+{
+    const adc_raw_t ok  = { .vin = 2000, .vload = 1000, .iload = 750, .vrefint = 1500 };
+    const adc_raw_t bad = { .vin = 2000, .vload = 1000, .iload = 750, .vrefint = 1000 };
+    measure_filter_t f = {0};
+    measurement_t m;
+    measure_cal_default(&cal);
+
+    for (int i = 0; i < 4; i++) {
+        measure_filter_step(&f, &cal, &ok, &m);
+        CHECK(m.valid == (i == 3));            /* valid with the 4th sample */
+    }
+
+    measure_filter_step(&f, &cal, &bad, &m);
+    CHECK(!m.valid);
+    measure_filter_step(&f, &cal, &ok, &m);
+    CHECK(m.valid);
+    CHECK(m.vin_mv == 12160 && m.vload_mv == 6080 && m.iload_ma == 1000);
+
+    /* two in a row: the average restarts */
+    measure_filter_step(&f, &cal, &bad, &m);
+    measure_filter_step(&f, &cal, &bad, &m);
+    for (int i = 0; i < 4; i++) {
+        measure_filter_step(&f, &cal, &ok, &m);
+        CHECK(m.valid == (i == 3));
+    }
+
+    /* no scan at all: restarts at once, the kept samples are too old */
+    measure_filter_step(&f, &cal, NULL, &m);
+    CHECK(!m.valid);
+    for (int i = 0; i < 4; i++) {
+        measure_filter_step(&f, &cal, &ok, &m);
+        CHECK(m.valid == (i == 3));
+    }
+}
+
 int main(void)
 {
     nominal_conversion();
@@ -98,5 +135,6 @@ int main(void)
     invalid_reference();
     calibration();
     moving_average();
+    filter_tolerates_one_bad_scan();
     return failures;
 }

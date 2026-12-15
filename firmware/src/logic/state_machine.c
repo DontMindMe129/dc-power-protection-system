@@ -19,6 +19,15 @@ static void enter_fault(sm_t *sm, uint32_t causes)
     go(sm, ST_FAULT, PH_NONE);
 }
 
+/*
+ * Keep HW_OCP across power loss. Only while the latch really holds: a noise
+ * edge on PB12 is a FAULT now, but must not survive a power cycle.
+ */
+static bool need_ocp_record(const sm_in_t *in)
+{
+    return in->ocp_latched && !in->ocp_record;
+}
+
 /* Fault conditions that are observable in any operating state. */
 static uint32_t operating_faults(const sm_in_t *in)
 {
@@ -64,7 +73,7 @@ static void step_init(sm_t *sm, const sm_in_t *in, sm_out_t *out)
         return;
     }
     if (in->ocp_event) {
-        /* a real over-current during startup; the ISR already wrote the record */
+        /* over-current during startup; the ISR wrote the record if the latch holds */
         enter_fault(sm, FAULT_HW_OCP);
         return;
     }
@@ -146,9 +155,7 @@ static void step_fault(sm_t *sm, const sm_in_t *in, sm_out_t *out)
     /* new causes keep being recorded while in FAULT */
     sm->faults |= operating_faults(in);
 
-    if ((sm->faults & FAULT_HW_OCP) && !in->ocp_record) {
-        out->write_ocp_record = true;   /* keep it across power loss */
-    }
+    out->write_ocp_record = need_ocp_record(in);
 
     if (in->cmd_on) {
         set_result(sm, RES_ON_REJECTED_STATE);
@@ -240,9 +247,7 @@ sm_out_t sm_step(sm_t *sm, const sm_in_t *in)
         const uint32_t f = operating_faults(in);
         if (f != 0u) {
             enter_fault(sm, f);
-            if ((f & FAULT_HW_OCP) && !in->ocp_record) {
-                out.write_ocp_record = true;
-            }
+            out.write_ocp_record = need_ocp_record(in);
             if (in->cmd_on) {
                 set_result(sm, RES_ON_REJECTED_STATE);
             }
@@ -277,9 +282,7 @@ sm_out_t sm_step(sm_t *sm, const sm_in_t *in)
         const uint32_t f = operating_faults(in);
         if (f != 0u) {
             enter_fault(sm, f);
-            if ((f & FAULT_HW_OCP) && !in->ocp_record) {
-                out.write_ocp_record = true;
-            }
+            out.write_ocp_record = need_ocp_record(in);
             break;
         }
         if (in->cmd_off) {

@@ -173,6 +173,23 @@ static void invalid_data(void)
     CHECK(!(run(60, meas(12000, 11900, 1000), true).trip & FAULT_I_TIME));
 }
 
+/* One lost evaluation while ON: no fault, warnings kept, and the time above
+ * i_warn keeps counting (it must not extend the PR-PERF-03 limit). */
+static void one_invalid_evaluation_is_ridden_through(void)
+{
+    const measurement_t high = meas(12000, 11900, 1000);   /* i_time = 100 ms */
+    measurement_t bad = high;
+    bad.valid = false;
+
+    setup();
+    run(60, high, true);
+    monitor_result_t r = step(bad, true);
+    CHECK(r.trip == 0u);
+    CHECK(r.warn == WARN_I_HIGH);
+    CHECK(!(run(38, high, true).trip & FAULT_I_TIME));     /* 99 ms */
+    CHECK(step(high, true).trip & FAULT_I_TIME);           /* 100 ms */
+}
+
 /* Several causes at once are all reported (Design Spec 6.5). */
 static void several_causes(void)
 {
@@ -203,6 +220,7 @@ int main(void)
     vin_ov();
     vdrop_only_while_on();
     invalid_data();
+    one_invalid_evaluation_is_ridden_through();
     several_causes();
     vin_allows_on();
     return failures;

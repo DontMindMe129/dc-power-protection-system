@@ -262,6 +262,32 @@ static void fault_beats_on_same_cycle(void)
     CHECK(!out.enable && !out.turn_on);
 }
 
+/* Noise edge on PB12 with the latch LOW: FAULT now, but no Flash record, or
+ * it would come back after every power cycle. */
+static void ocp_noise_edge_leaves_no_record(void)
+{
+    sm_t sm;
+    for (int on = 0; on <= 1; on++) {
+        if (on) to_running(&sm); else to_ready(&sm);
+        sm_in_t in = healthy();
+        in.ocp_event = true;
+        sm_out_t out = sm_step(&sm, &in);
+        CHECK(sm.state == ST_FAULT);
+        CHECK(sm.faults == FAULT_HW_OCP);
+        CHECK(!out.enable);
+        CHECK(!out.write_ocp_record);
+
+        in = healthy();
+        out = sm_step(&sm, &in);             /* still none while FAULT is held */
+        CHECK(sm.state == ST_FAULT);
+        CHECK(!out.write_ocp_record);
+
+        in.ocp_latched = true;               /* the latch does trip later */
+        out = sm_step(&sm, &in);
+        CHECK(out.write_ocp_record);
+    }
+}
+
 /* SW Spec 6.2 table, rows "record present" and "record corrupt". The Flash
  * layer reports a corrupt record as ocp_record = true, so both are this input. */
 static void startup_ocp_record_faults(void)
@@ -520,6 +546,7 @@ int main(void)
     off_beats_on_same_cycle();
     on_outside_ready_not_stored();
     fault_beats_on_same_cycle();
+    ocp_noise_edge_leaves_no_record();
     startup_ocp_record_faults();
     startup_ocp_no_record();
     hw_ocp_recovery();

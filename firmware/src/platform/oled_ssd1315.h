@@ -18,7 +18,8 @@
 #define OLED_COLS  21u
 #define OLED_ROWS  8u
 
-/* Task context. Sends the init sequence. false: no ACK (not connected?). */
+/* Task context, ~20 ms + one flush. Frees the I2C bus, then sends the init
+ * sequence. false: no ACK (not connected?). Call again after any failure. */
 bool oled_init(void);
 
 void oled_clear(void);

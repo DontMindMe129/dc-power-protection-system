@@ -58,8 +58,13 @@ ui_action_t ui_handle(ui_t *ui, const btn_event_t *ev, bool output_on,
 /* The core's answer to UI_ACT_APPLY, shown in the menu header. */
 void ui_apply_result(ui_t *ui, cfg_result_t r);
 
+/* The system entered FAULT: back to the operating screen, which shows the
+ * cause (FR-10). The draft is dropped; the menu can be opened again. */
+void ui_on_fault(ui_t *ui);
+
 /*
- * Menu text, UI_ROWS lines. Returns a bitmask of rows to draw inverted
+ * Menu text, UI_ROWS lines; the last one is left empty for the system status,
+ * drawn by the display task. Returns a bitmask of rows to draw inverted
  * (header, and the value being edited). Only meaningful when mode != UI_OPERATE.
  */
 uint8_t ui_render_menu(const ui_t *ui, char lines[UI_ROWS][UI_LINE_LEN]);

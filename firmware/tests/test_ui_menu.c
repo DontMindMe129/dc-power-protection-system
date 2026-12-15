@@ -86,7 +86,8 @@ static void apply_cancel_and_scroll(void)
     for (int i = 0; i < 20; i++)                     /* past the end: clamps */
         ev(&ui, BTN_DOWN, BTN_EV_PRESS, false);
     ui_render_menu(&ui, lines);
-    CHECK(strstr(lines[UI_ROWS - 1], ">Cancel") != NULL);
+    CHECK(strstr(lines[UI_ROWS - 2], ">Cancel") != NULL);
+    CHECK(lines[UI_ROWS - 1][0] == '\0');            /* left for the system status */
 
     ev(&ui, BTN_UP, BTN_EV_PRESS, false);            /* Apply */
     CHECK(ok_click(&ui) == UI_ACT_APPLY);
@@ -115,6 +116,30 @@ static void render_fits_and_inverts_edit_row(void)
         CHECK(strlen(lines[r]) <= UI_COLS);
 }
 
+/* FR-10: a FAULT closes the menu so the cause is on screen. */
+static void fault_leaves_menu(void)
+{
+    ui_t ui;
+    ui_init(&ui);
+    ok_click(&ui);
+    ok_click(&ui);
+    CHECK(ui.mode == UI_EDIT);
+    ui_on_fault(&ui);
+    CHECK(ui.mode == UI_OPERATE);
+
+    /* OK was held when the fault came: its release does not reopen the menu */
+    ok_click(&ui);
+    CHECK(ui.mode == UI_MENU);
+    ev(&ui, BTN_OK, BTN_EV_PRESS, false);
+    ui_on_fault(&ui);
+    ev(&ui, BTN_OK, BTN_EV_RELEASE, false);
+    CHECK(ui.mode == UI_OPERATE);
+
+    /* configuration can still be changed in FAULT (SW Spec 4.2) */
+    ok_click(&ui);
+    CHECK(ui.mode == UI_MENU);
+}
+
 int main(void)
 {
     config_load_profile(&active, PROFILE_RESISTIVE);
@@ -124,5 +149,6 @@ int main(void)
     time_step_is_fine_below_one_second();
     apply_cancel_and_scroll();
     render_fits_and_inverts_edit_row();
+    fault_leaves_menu();
     return failures;
 }

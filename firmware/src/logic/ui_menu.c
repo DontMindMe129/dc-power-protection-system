@@ -34,7 +34,7 @@ static const item_t items[] = {
     { "Cancel",  K_CANCEL, 0, 0, 0, 0 },
 };
 #define ITEM_COUNT   (sizeof items / sizeof items[0])
-#define VISIBLE      (UI_ROWS - 1u)   /* row 0 is the header */
+#define VISIBLE      (UI_ROWS - 2u)   /* row 0 = header, last row = system status */
 
 /* Every edited field is int32_t or uint32_t; both are accessed as int32_t
  * (same size, values far below 2^31; allowed aliasing in C). */
@@ -172,6 +172,14 @@ void ui_apply_result(ui_t *ui, cfg_result_t r)
     snprintf(ui->msg, sizeof ui->msg, "%s", config_result_text(r));
 }
 
+void ui_on_fault(ui_t *ui)
+{
+    if (ui->mode == UI_OPERATE)
+        return;
+    ui->mode = UI_OPERATE;
+    ui->ok_long = true;   /* releasing an OK held right now must not reopen the menu */
+}
+
 static void format_value(const ui_t *ui, const item_t *it, char *out, size_t size)
 {
     char num[12];
@@ -207,7 +215,8 @@ uint8_t ui_render_menu(const ui_t *ui, char lines[UI_ROWS][UI_LINE_LEN])
     else
         snprintf(lines[0], UI_LINE_LEN, " CONFIG%s", ui->mode == UI_EDIT ? " - EDIT" : "");
 
-    for (unsigned row = 1; row < UI_ROWS; row++) {
+    lines[UI_ROWS - 1u][0] = '\0';
+    for (unsigned row = 1; row <= VISIBLE; row++) {
         const unsigned i = ui->top + row - 1u;
         if (i >= ITEM_COUNT) {
             lines[row][0] = '\0';
