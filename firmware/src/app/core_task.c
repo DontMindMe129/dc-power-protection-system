@@ -9,6 +9,7 @@
 #include "state_machine.h"
 
 #include "adc_sampler.h"
+#include "board_cal.h"
 #include "fault_io.h"
 #include "fault_log_flash.h"
 #include "power_ctrl.h"
@@ -147,8 +148,7 @@ static void core_task(void *arg)
     (void)arg;
     core_t *const c = &s_core;
 
-    /* shortcut: datasheet calibration until board_cal.h has measured values. */
-    measure_cal_default(&c->cal);
+    board_cal_load(&c->cal);
     c->filter = (measure_filter_t){0};
     monitor_reset(&c->mon);
     sm_init(&c->sm);

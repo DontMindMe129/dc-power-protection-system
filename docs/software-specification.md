@@ -71,7 +71,7 @@ Hành vi đã được nhóm xác nhận là khi dữ liệu giám sát bắt bu
 | --- | --- |
 | Thu thập | TIM3 1 kHz kích ADC1 quét 4 kênh (V_in, V_load, I_load, VREFINT), DMA chuyển kết quả; thời gian lấy mẫu 239,5 chu kỳ ở 12 MHz, một lượt quét khoảng 84 µs nên lệch thời điểm V_in/V_load nhỏ hơn 0,1 ms |
 | Quy đổi | V_in, V_load: hệ số chia ×7,6 (3,3 kΩ + 3,3 kΩ / 1 kΩ); I_load: 0,6 V/A (shunt 10 mΩ × INA180A3 100 V/V × 0,6). Rail 3,3 V được bù bằng VREFINT đo trong cùng lượt quét; chỉ dùng số nguyên mV/mA |
-| Hiệu chuẩn | Bắt buộc theo từng board (sai số điện trở và VREFINT 1,16–1,26 V lớn hơn ngân sách đo): VREFINT, rồi hệ số/offset từng kênh. Offset dòng xác định từ hai điểm dòng dương, không lấy tại 0 A vì ngõ ra INA180 bị kẹp ở 0 V |
+| Hiệu chuẩn | Bắt buộc theo từng board (sai số điện trở và VREFINT 1,16–1,26 V lớn hơn ngân sách đo): VREFINT, rồi hệ số/offset từng kênh. Offset dòng xác định từ hai điểm dòng dương, không lấy tại 0 A vì ngõ ra INA180 bị kẹp ở 0 V. Giá trị của từng board nằm trong bảng tại `firmware/src/platform/board_cal.c`, chọn theo mã định danh (UID) của MCU; board chưa có trong bảng dùng giá trị datasheet và log báo `cal: DEFAULT`. Quy trình từng bước ghi ngay trên bảng |
 | Lọc bảo vệ | Trung bình trượt 4 mẫu (4 ms) |
 | Dữ liệu không hợp lệ | Không có lượt quét mới trong 10 ms, VDD tính từ VREFINT ngoài 2,8–3,6 V, hoặc bộ trung bình chưa đủ 4 mẫu. Một lượt quét có VDD sai chỉ bị loại bỏ, bộ trung bình được giữ; hai lượt liên tiếp như vậy hoặc không có lượt quét mới thì khởi động lại bộ trung bình để không trộn giá trị cũ/mới |
 | Xác nhận mất hiệu lực | Hai lượt đánh giá liên tiếp không hợp lệ khi ON thì OFF/FAULT (lỗi dữ liệu); khi OFF chỉ ngăn ON. Một lượt đơn lẻ khi ON không tạo FAULT: giữ cảnh báo, các bộ đếm thời gian vẫn chạy để giới hạn 1 s của dòng cao không bị kéo dài. Phục hồi yêu cầu dữ liệu hợp lệ trở lại |
@@ -333,7 +333,7 @@ Watchdog: IWDG với thời hạn 0,67–1,33 s (dao động LSI 30–60 kHz), t
 
 ## 10. Chẩn đoán và kiểm chứng dự kiến
 
-UART phục vụ debug/kiểm thử/logging theo Design Spec, chỉ để quan sát; không có lệnh điều khiển ON hoặc clear qua UART. Đã chốt khi triển khai: USART1, chỉ chiều truyền trên PA9, 115200 8N1, dòng văn bản; log chuyển trạng thái, kết quả lệnh, nguyên nhân lỗi, lý do reset và lỗi Display. Quá tải kênh log không được làm mất xử lý bảo vệ hoặc trì hoãn ngắt.
+UART phục vụ debug/kiểm thử/logging theo Design Spec, chỉ để quan sát; không có lệnh điều khiển ON hoặc clear qua UART. Đã chốt khi triển khai: USART1, chỉ chiều truyền trên PA9, 115200 8N1, dòng văn bản; log chuyển trạng thái, kết quả lệnh, nguyên nhân lỗi, lý do reset, lỗi Display, bộ hiệu chuẩn đang dùng và số đo mỗi giây (V_in, V_load, I_load, VDD). Quá tải kênh log không được làm mất xử lý bảo vệ hoặc trì hoãn ngắt.
 
 Thông tin chẩn đoán nên cho phép đối chiếu thời điểm dữ liệu, trạng thái, cấu hình đang áp dụng, warning và các nguyên nhân fault mà MCU quan sát được. Lưu lỗi trong phiên vận hành phục vụ FR-10; lưu bền vững qua reset/mất nguồn không thuộc yêu cầu hiện tại, trừ bản ghi HW_OCP trong Flash tại mục 7. Bản ghi đó là cơ chế bù cho việc latch phần cứng có thể mất trạng thái khi mất nguồn, không phải nhật ký sự cố.
 

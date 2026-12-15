@@ -89,12 +89,23 @@ static void draw_menu(char lines[UI_ROWS][UI_LINE_LEN], uint8_t invert,
         draw_bits(UI_ROWS - 1u, state_name(s->state), s->warn, WARN_COUNT, warn_short_name);
 }
 
+/* 1 Hz measurement log, for calibration (board_cal.c) and test records. Here
+ * and not in core_task: formatting must not cost protection time. */
+static void log_measurement(const core_status_t *s)
+{
+    uart_log_printf("meas vin=%ld vload=%ld i=%ld vdd=%ld valid=%d out=%d",
+                    (long)s->meas.vin_mv, (long)s->meas.vload_mv,
+                    (long)s->meas.iload_ma, (long)s->meas.vdd_mv,
+                    s->meas.valid, s->output_on);
+}
+
 static void display_task(void *arg)
 {
     (void)arg;
     bool oled_ok = false;
     TickType_t next_init = 0;
     uint32_t seen_seq = 0;
+    uint32_t cycle = 0;
     TickType_t result_until = 0;
     TickType_t last_wake = xTaskGetTickCount();
 
@@ -113,6 +124,8 @@ static void display_task(void *arg)
 
         core_status_t s;
         core_get_status(&s);
+        if (cycle++ % (1000u / DISPLAY_PERIOD_MS) == 0u)
+            log_measurement(&s);
 
         /* A new command result stays on screen for DISPLAY_RESULT_MS. */
         if (s.result_seq != seen_seq) {
