@@ -8,37 +8,54 @@ Mạch chưa được chế tạo, nên bằng chứng hiện có gồm tính to
 \label{sec:truy-vet}
 \label{sec:pp-kiem-chung}
 
-Bảng~\ref{tab:phep-thu-cot-loi} là các phép thử sẽ thực hiện trên mẫu thử, mỗi phép gắn với một chỉ tiêu chính của Chương~\ref{chap:yeu-cau}. Mã phép thử chia ba nhóm: TS-HW cho từng khối phần cứng, TS-SW cho logic firmware, TS-IN cho cả thiết bị. Thời gian ngắt được đo từ lúc đại lượng vật lý vượt ngưỡng đến lúc tải thực sự mất điện.
+Nhóm chọn tám phép thử cốt lõi trong Test Specification, đủ để trả lời ba câu hỏi: mạch đo có đúng không, có ngắt kịp khi gặp sự cố không, và tải có tự bật lại sau khi ngắt không. Bảng~\ref{tab:phep-thu-cot-loi} nêu yêu cầu và tiêu chí đạt của từng phép; cột Mã ghi phép thử tương ứng trong Test Specification. Thời gian ngắt được đo từ lúc đại lượng vật lý đạt điều kiện ngắt đến lúc tải thực sự mất điện.
 
 \begingroup
 \small
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.4cm}@{}}
-  \caption{Các phép thử trên mẫu thử}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
+  \caption{Tám phép thử trên mẫu thử}
   \label{tab:phep-thu-cot-loi} \\
   \toprule
-  Mã & Kiểm tra & Yêu cầu & Tiêu chí đạt \\
+  Số & Phép thử & Mã & Yêu cầu & Tiêu chí đạt \\
   \midrule
   \endfirsthead
   \toprule
-  Mã & Kiểm tra & Yêu cầu & Tiêu chí đạt \\
+  Số & Phép thử & Mã & Yêu cầu & Tiêu chí đạt \\
   \midrule
   \endhead
   \bottomrule
   \endfoot
-  TS-HW-04 & Đo điện áp & \req{FR-03}, 04; \req{PR-PERF-04}, 05 & \Vin, \Vload{} sai số $\le \pm 0{,}05$ V; \Vdrop{} $\le \pm 0{,}1$ V \\
-  TS-HW-05 & Đo dòng & \req{FR-05}; \req{PR-PERF-06} & Sai số $\le \pm 0{,}05$ A trong 0--2 A \\
-  TS-HW-06 & Phân xử đóng tải và trạng thái mặc định & \req{FR-02}; \req{PR-PWR-02} & Chỉ đóng khi đủ ba điều kiện~\eqref{eq:phan-xu}; MCU reset thì tải tắt \\
-  TS-HW-09 & Ngưỡng HW\_OCP & \req{PR-PERF-09} & 2 A $<$ ngưỡng thực tế $\le 2{,}5$ A \\
-  TS-SW-02 & Khởi động, lệnh ON/OFF & \req{FR-02} & Khởi động đạt thì về READY; lệnh ON sai trạng thái bị từ chối và không được lưu \\
-  TS-SW-07 & Phục hồi sau lỗi & \req{FR-11} & Chỉ về READY khi mọi kiểm tra đạt; không đạt thì ở FAULT và báo lý do \\
-  TS-IN-01 & Miền vận hành & \req{PR-PERF-01}--03 & Chạy đúng ở 5--15 V; tải 1 A liên tục, 2 A trong 1 s không bị ngắt \\
-  TS-IN-02 & Sụt áp toàn PCB & \req{PR-PERF-12}, 13 & $\le 0{,}2$ V tại 1 A; $\le 0{,}4$ V tại 2 A \\
-  TS-IN-03 & Ngắt quá dòng phần cứng & \req{FR-09}, 10; \req{PR-PERF-10} & Tải mất điện $\le$ \qty{100}{\micro\second} sau khi dòng vượt ngưỡng; giữ lỗi tới khi phục hồi \\
-  TS-IN-04 & Ngắt phần mềm & \req{PR-PERF-11} & Tải mất điện $\le 10$ ms sau khi đạt điều kiện ngắt \\
-  TS-IN-05 & Chu kỳ hiển thị & \req{FR-06}; \req{PR-PERF-08} & Màn hình cập nhật $\le 200$ ms \\
-  TS-IN-06 & Tự tiêu thụ & \req{PR-PWR-04} & $\le 2$ W khi không tải, cả ON và OFF, trên 5--15 V \\
+  1 & Nguồn nội bộ và tự tiêu thụ & \mbox{TS-HW-02}, \mbox{TS-IN-06} & \req{PR-PERF-01}; \req{PR-PWR-01}, 04 & Ở 5, 10 và 15 V: rail 5 V trong 4,75--5,25 V, rail 3,3 V trong 3,201--3,399 V; tự tiêu thụ $\le 2$~W, cả ON và OFF \\
+  2 & Sai số đo & \mbox{TS-HW-04}, 05 & \req{FR-03}--05; \req{PR-PERF-04}--07 & \Vin, \Vload{} sai số $\le \pm 0{,}05$~V; \Iload{} $\le \pm 0{,}05$~A; \Vdrop{} $\le \pm 0{,}1$~V \\
+  3 & Sụt áp toàn PCB & \mbox{TS-IN-02} & \req{PR-PERF-12}, 13 & Quy đổi từ phép đo ở 0,9 A: $\le 0{,}2$~V tại 1 A, $\le 0{,}4$~V tại 2 A \\
+  4 & Ngắt theo điện áp vào & \mbox{TS-SW-03}, 04 & \req{FR-07}--10 & Ngắt khi \Vin{} quá thấp và quá cao, theo mức và theo thời gian; ngưỡng thực tế lệch $\le \pm 0{,}05$~V; báo đúng nguyên nhân \\
+  5 & Ngắt quá dòng bằng phần mềm & \mbox{TS-IN-04} & \req{FR-09}, 10; \req{PR-PERF-11} & Tải mất điện $\le 10$~ms sau khi dòng vượt ngưỡng ngắt, hoặc $\le 10$~ms sau khi hết thời gian cho phép 100~ms \\
+  6 & Ngắt quá dòng bằng phần cứng & \mbox{TS-HW-09}, \mbox{TS-IN-03} & \req{FR-09}, 10; \req{PR-PERF-09}, 10 & 2 A $<$ ngưỡng thực tế $\le 2{,}5$~A; tải mất điện $\le$ \qty{100}{\micro\second} sau khi dòng vượt ngưỡng \\
+  7 & Giữ lỗi và phục hồi & \mbox{TS-HW-08}, \mbox{TS-SW-07}, 08 & \req{FR-02}, 10, 11; \req{PR-PWR-02} & Lỗi được giữ qua reset và mất nguồn; tải chỉ có điện lại sau khi người dùng xóa lỗi rồi nhấn ON \\
+  8 & Tải thật & \mbox{TS-IN-07} & \req{FR-01}, 02 & Điện trở, tải có tụ \qty{100}{\micro\farad} và quạt đều khởi động được với profile tương ứng, không ngắt nhầm \\
 \end{longtable}
 \endgroup
+
+Tám phép thử này không phủ hết bộ yêu cầu. Bảng~\ref{tab:chua-phu} liệt kê những phần chúng chưa chứng minh được. Chi phí, kích thước và khối lượng được kiểm tra riêng bằng BOM, hóa đơn, thước và cân.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Phần yêu cầu chưa được tám phép thử chứng minh}
+  \label{tab:chua-phu}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Yêu cầu & Phần chưa thử & Căn cứ hiện có \\
+    \midrule
+    \req{PR-PERF-02} & Dòng 1 A liên tục; chỉ chạy ngắn ở 0,9 A & Tính toán; ngưỡng cảnh báo dòng chỉ đặt được tới 0,95 A (Bảng~\ref{tab:mien-cau-hinh}) \\
+    \req{PR-PERF-03} & Giữ dòng gần 2 A trong gần 1 s & Quy tắc kiểm tra cấu hình và host test \\
+    \req{PR-PERF-05} & \Vload{} dưới 5 V & Tính toán sai số \\
+    \req{PR-PERF-06} & Sai số dòng trên 0,8 A & Tính toán sai số \\
+    \req{PR-PERF-08} & Chu kỳ cập nhật màn hình & Chu kỳ 100 ms đặt trong firmware \\
+    \req{PR-PERF-11} & Thời gian ngắt theo \Vin{} và \Vdrop & Host test; cùng đường ngắt với phép thử~5 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Mô phỏng mạch tương tự bằng ngspice}
 \label{sec:ngspice}
@@ -82,15 +99,15 @@ Tụ \qty{220}{\micro\farad} ở 15 V cho dòng đỉnh khoảng 2,0 A, sát ng�
 \section{Kiểm thử logic firmware}
 \label{sec:host-test-kc}
 
-Bảy chương trình kiểm thử trên máy tính (Mục~\ref{sec:host-test}) đã kiểm tra phần logic của TS-SW-02 và TS-SW-07, cùng việc giám sát ngưỡng, cấu hình và menu. Cả 7 chương trình đều đạt. Phần đo thật (ADC, thời gian ngắt, Power Switch) phải chờ mẫu thử.
+Bảy chương trình kiểm thử trên máy tính (Mục~\ref{sec:host-test}) đã kiểm tra phần logic của các phép thử 4, 5 và 7: so ngưỡng, đếm thời gian cho phép, giữ lỗi và phục hồi. Cấu hình và menu cũng được kiểm tra. Cả 7 chương trình đều đạt. Phần đo thật phải chờ mẫu thử.
 
 \section{Kế hoạch thử trên mẫu thử}
 \label{sec:ke-hoach-thu}
 
-Thiết bị cần có: nguồn DC 5--15 V có giới hạn dòng, tải điện trở chỉnh được, đồng hồ vạn năng, oscilloscope, mạch nạp ST-Link. Thứ tự dự kiến:
+Thiết bị cần có: nguồn DC 5--15 V có giới hạn dòng, hai đồng hồ vạn năng, oscilloscope hai kênh, mạch nạp ST-Link và bộ tải gồm điện trở công suất, MOSFET đóng tải nhanh, tụ và quạt. Thứ tự dự kiến:
 \begin{enumerate}
-  \item Cấp nguồn khi chưa cắm Blue Pill; kiểm tra rail 5 V và mạch ngắt quá áp, chỉnh ngưỡng về 16,0 V.
-  \item Cắm Blue Pill, nạp firmware, kiểm tra khởi động và Power Switch khi chưa nối tải (TS-HW-06, TS-SW-02).
-  \item Hiệu chuẩn từng board, rồi đo sai số áp và dòng (TS-HW-04, 05).
-  \item Đo ngưỡng HW\_OCP và các phép thử tích hợp TS-IN-01 đến 06.
+  \item Hàn và cấp nguồn từng khối khi chưa cắm Blue Pill; kiểm tra rail 5 V và mạch ngắt quá áp.
+  \item Cắm Blue Pill, nạp firmware, kiểm tra khởi động và lệnh bật/tắt.
+  \item Chỉnh ngưỡng ngắt quá áp phần cứng về 16,0 V, rồi hiệu chuẩn mạch đo của board.
+  \item Làm lần lượt phép thử 1 đến 8. Chỉ phép thử 5, 6 và 8 cần oscilloscope.
 \end{enumerate}
