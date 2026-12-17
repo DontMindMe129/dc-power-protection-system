@@ -366,7 +366,7 @@ Kết quả vượt giới hạn được ghi không đạt khi hệ đo đủ c
 | --- | --- | --- |
 | Nguồn, tải và thiết bị cụ thể | Miền áp/dòng, khả năng tạo vượt ngưỡng, độ chính xác và năng lượng | HW Design và chuẩn bị thiết bị trước thử công suất |
 | Miền sự cố đầu vào/đầu ra, dòng sự cố và năng lượng | TS-HW-01, 05, 09, 10; TS-IN-03, 07 | HW Spec mục 7 và lựa chọn linh kiện/phương án bảo vệ |
-| Hiệu chuẩn từng board (VREFINT, hệ số/offset) | TS-HW-04, 05; TS-IN-02, 05 | Đo trên board trước các phép thử sai số, theo quy trình trong `firmware/src/platform/board_cal.c`; log khi khởi động phải báo đúng tên board, không phải `cal: DEFAULT`. Cấu hình, hysteresis, tuổi dữ liệu và timeout đã chốt tại Software Spec v0.2 |
+| Hiệu chuẩn từng board (VREFINT, hệ số/offset) | TS-HW-04, 05; TS-IN-02, 05 | Đo trên board trước các phép thử sai số, bằng `verification/calibration/calibrate.py` (hoặc tính tay theo `firmware/src/platform/board_cal.c`), kiểm tra nhanh bằng tùy chọn `--check`; đồng hồ phải chính xác hơn hẳn ngân sách sai số 0,33% ở 15 V; log khi khởi động phải báo đúng tên board, không phải `cal: DEFAULT`. Cấu hình, hysteresis, tuổi dữ liệu và timeout đã chốt tại Software Spec v0.2 |
 | Reset thật ở từng trạng thái | TS-SW-08, 11 | Thử trên board; các nhánh logic của state machine đã có host test (mục 5.0) |
 | Điểm thử, miền nhiệt, thời gian ổn định và số lần lặp | Sai số, nhiệt, dòng rò, liên tục/ngắn hạn, rail và độ lặp ngưỡng | HW Design và kế hoạch chạy thử cuối cùng |
 | Cách xác nhận ngắt thực tế, tốc độ biến đổi và mức vượt ngưỡng | TS-HW-07, 09; TS-IN-03, 04 | Thiết kế bàn thử và thiết bị đo; ghi mốc cho từng dạng thử |

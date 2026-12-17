@@ -6,7 +6,10 @@
 #include "uart_log.h"
 
 /*
- * How to calibrate a board (SW Spec 3). Work on the 1 Hz "meas" log line,
+ * How to calibrate a board (SW Spec 3): run verification/calibration/calibrate.py,
+ * which guides the measurements and prints the table row, then flash once.
+ *
+ * The same by hand: work on the 1 Hz "meas" log line,
  * average about 10 lines per point, DMM as reference. Each formula expects
  * readings taken while that channel still has gain 1000000 and offset 0.
  *
