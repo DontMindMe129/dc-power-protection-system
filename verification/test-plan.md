@@ -1,6 +1,6 @@
 # Test plan cho phiên đo trên board
 
-Tám test cốt lõi, chọn từ [Test Specification](../docs/test-specification.md) cho vừa quy mô bài tập lớn. Board được **hàn ngay tại chỗ** trước khi đo. Phiên đo chỉ thu dữ liệu, phân tích làm sau.
+Tám test cốt lõi, chọn từ [Test Specification](../docs/test-specification.md) cho vừa quy mô bài tập lớn. Board đã được hàn sẵn, phải qua bước kiểm tra trước khi đo. Phiên đo chỉ thu dữ liệu, phân tích làm sau.
 
 Ba điều cần chứng minh: **mạch đo đúng, ngắt kịp khi có sự cố, và không tự bật lại.**
 
@@ -15,7 +15,7 @@ Ba điều cần chứng minh: **mạch đo đúng, ngắt kịp khi có sự c�
 | 7 | Giữ lỗi và phục hồi | Sau sự cố, tải có tự bật lại không? | Nhìn OLED |
 | 8 | Tải thật | Dùng với điện trở, tụ, quạt có được không? | Máy hiện sóng, nhìn OLED |
 
-> Cách dùng: làm mục 1 và 2 trước ngày mượn. Trong ngày đo chỉ cần mở mục 4 và làm lần lượt từ trên xuống. Mục 3 là các thao tác lặp lại, đọc một lần trước khi đi.
+> Cách dùng: làm mục 1 và 2 trước ngày mượn, gồm cả kiểm tra board. Trong ngày đo chỉ cần mở mục 4 và làm lần lượt từ trên xuống. Mục 3 là các thao tác lặp lại, đọc một lần trước khi đi.
 >
 > Quy trình này chưa chạy thử trên board thật. Các mức dòng, áp được tính từ giá trị linh kiện, nên mỗi test đều có dòng "Hợp lệ khi" hoặc "Nếu" để biết số đo có dùng được không.
 >
@@ -57,8 +57,9 @@ Cộng: 60.306 đ. Cả hai bảng 1.1 và 1.2: 167.010 đ, tính cả dự phò
 
 | Có | Món | Số lượng | Dùng để |
 | --- | --- | --- | --- |
-| [ ] | PCB trần | 1, nên có 2 | Mẫu thử và dự phòng |
-| [ ] | Linh kiện theo [danh sách mua](../hardware/dc-power-protection-system/bom/shopping_list.csv), chia túi theo mục 2.1 | 1 bộ, có dự phòng | Hàn board |
+| [ ] | Board đã hàn, đã qua [phiếu kiểm tra](kiem-tra-board.md) | 1 | Mẫu thử |
+| [ ] | Linh kiện dự phòng: TL431 (U2), 1N4742A (D2, D3), 1N4744A (D5), SS14 (D4, D20, D21), SS34 (D16), 2N3904 (Q5, Q6) | Mỗi loại 1–2 | Thay khi gỡ ra bị hỏng. Link mua ở [danh sách](../hardware/dc-power-protection-system/bom/shopping_list.csv) |
+| [ ] | Chân kim thẳng 2,54 mm | 2 chân, mua 1 thanh | Hàn vào `SHDN` và một điểm `GND` |
 | [ ] | Blue Pill cho board, **đã hàn chân và nạp firmware** | 1, nên có 2 | Vi điều khiển |
 | [ ] | OLED đã hàn chân | 1 | Màn hình |
 | [ ] | Blue Pill dư, đã nạp [chương trình phát xung](load_pulse/README.md), có dán nhãn | 1 | Kích module MOSFET |
@@ -68,8 +69,8 @@ Cộng: 60.306 đ. Cả hai bảng 1.1 và 1.2: 167.010 đ, tính cả dự phò
 | [ ] | Laptop và sạc | 1 | Nạp, ghi log, lưu dữ liệu |
 | [ ] | USB lưu trữ, mượn được là đủ | 1 | Chép ảnh và CSV từ máy hiện sóng. Không có thì nối máy hiện sóng với laptop bằng cáp USB, hoặc bật con trỏ đo rồi chụp màn hình bằng điện thoại |
 | [ ] | Tua vít dẹt nhỏ | 1 | Chỉnh RV1, vặn domino |
-| [ ] | Mỏ hàn chỉnh nhiệt, mũi nhỏ, và đế | 1, nên có 2 | Hàn board. Hỏi nơi đo có sẵn không |
-| [ ] | Thiếc 0,5–0,6 mm, nhựa thông dạng gel, dây hút thiếc | 1 bộ | Hàn và gỡ cầu thiếc |
+| [ ] | Mỏ hàn chỉnh nhiệt, mũi nhỏ, và đế | 1 | Sửa board, hàn chân cho `SHDN`. Vẫn mang theo trong ngày đo |
+| [ ] | Thiếc 0,5–0,6 mm, nhựa thông dạng gel, dây hút thiếc | 1 bộ | Sửa mối hàn, gỡ cầu thiếc |
 | [ ] | Nhíp đầu nhọn, kính lúp, cồn và bàn chải | 1 bộ | Gắp linh kiện, soi mối hàn, rửa board |
 | [ ] | Kìm cắt, kìm tuốt dây, băng keo điện, giấy dán nhãn | 1 bộ | Cắt chân, làm dây, dán nhãn |
 
@@ -88,21 +89,18 @@ Nếu nơi cho mượn có tải điện tử thì mượn thêm cho các phép 
 
 Làm xong cả mục này thì phiên đo chỉ còn đổi dây, vặn nguồn và bấm lưu.
 
-### 2.1. Chia túi linh kiện
+### 2.1. Kiểm tra board
 
-Board có 129 linh kiện, trong đó 104 cái dán bề mặt. Phần mất giờ nhất lúc hàn là đi tìm linh kiện, nên chia sẵn ở nhà thành ba túi theo mục 4, phần P. Trong mỗi túi, mỗi giá trị để trong một ngăn nhỏ có ghi **mã linh kiện và giá trị**.
+Làm ngay khi nhận board, theo [phiếu kiểm tra board](kiem-tra-board.md):
 
-Các món nhìn giống nhau, phải dán nhãn riêng:
+| Bước | Nội dung | Cần | Khi nào |
+| --- | --- | --- | --- |
+| P1 | Soi linh kiện, sửa chỗ sai, hàn chân cho `SHDN` | Kính lúp, mỏ hàn | **Bắt buộc xong trước ngày đo** |
+| P2 | Đo nguội | Đồng hồ | **Bắt buộc xong trước ngày đo** |
+| P3 | Cấp nguồn lần đầu | Nguồn chỉnh được có giới hạn dòng, đồng hồ | Trước ngày đo nếu có nguồn |
+| P4, P5 | Cắm Blue Pill, OLED, thử nhanh (mục 4) | Thêm bộ tải ở mục 2.2 | Trước ngày đo nếu có nguồn |
 
-| Dễ nhầm | Phân biệt |
-| --- | --- |
-| D2, D3 (1N4742A), D5 (1N4744A), D17 (1N4733A) | Cùng vỏ thủy tinh hoặc nhựa đen, đọc chữ trên thân bằng kính lúp |
-| Q1, Q2 (AO4435) và U1 (LM393), U2 (TL431) | Cùng vỏ SOIC-8 |
-| U3 (TPS54202) và U4 (MT3608) | Cùng vỏ SOT-23-6 |
-| Q7, Q9 (AO3400A) và D6, D7, D8, D11, D12, D13, D18 (BAS70) | Đều là vỏ 3 chân rất nhỏ |
-| Tụ không in giá trị | Chỉ lấy ra khỏi băng khi hàn |
-
-Mở [sơ đồ linh kiện tương tác](../hardware/dc-power-protection-system/bom/ibom_dc-power-protection-system.html) trên laptop: bấm vào mã linh kiện thì vị trí và chiều trên board sáng lên.
+Không có nguồn chỉnh được thì làm P3 đến P5 ở đầu ngày đo. Không dùng adapter 12 V để cấp nguồn lần đầu: adapter không có giới hạn dòng, chỗ chập có thể làm cháy board.
 
 ### 2.2. Lắp bộ tải lên cầu đấu
 
@@ -160,19 +158,19 @@ Trong quy trình, "dây S 5→7" nghĩa là gắn một đầu dây S vào cọc
 5. Mở [bảng ghi kết quả](results/session-1/ket-qua.csv) bằng Excel và lưu thử, vẫn giữ định dạng CSV.
 6. Để sẵn sạc laptop, tắt chế độ ngủ.
 
-Hiệu chuẩn gắn với mã riêng của con Blue Pill. Sau bước B không được đổi sang con khác, nếu đổi phải hiệu chuẩn lại.
+Hiệu chuẩn gắn với mã riêng của con Blue Pill. Sau bước M4 không được đổi sang con khác, nếu đổi phải hiệu chuẩn lại.
 
 ### 2.4. Diễn tập
 
-Chưa có board vẫn tập được hai việc:
+Tập trước hai việc, không cần board:
 
 - Bộ tải: với adapter 12 V, nối cực + vào cọc 1, cực − vào cọc 9, dây S **6→7**, dây xung ở `PB1`. Nhấn RESET trên Blue Pill dư: tải có điện khoảng 2 giây rồi tắt.
 - Đọc mục 3 và mục 4 một lượt, mỗi người nắm phần của mình.
 
 Hỏi trước nơi cho mượn:
 
-- Được dùng chỗ trong bao lâu, và **có được hàn tại đó không**. Nếu được, xin tới hàn trước một buổi.
-- Có mỏ hàn, kính lúp, máy khò không.
+- Được dùng chỗ trong bao lâu.
+- Có được dùng mỏ hàn tại đó không, phòng khi phải sửa board.
 - Model máy hiện sóng, số kênh, số đầu dò, cách lưu file.
 - Dòng tối đa của nguồn, cọc âm của nguồn có nối đất hay không.
 
@@ -265,13 +263,15 @@ Nạp xong rút ST-Link ra.
 - Đồng hồ đo dòng: que đỏ ở lỗ 10 A, chỉ mắc nối tiếp. Đo xong chuyển que về lỗ đo áp ngay.
 - Blue Pill dư lấy điện từ củ sạc USB, không nối GND của nó với board.
 
-## 4. Quy trình hàn và đo
+## 4. Quy trình đo
 
-Thời gian là ước lượng cho hai người, chưa kiểm chứng. Phần P phụ thuộc tay nghề nhiều nhất.
+Thời gian là ước lượng cho hai người, chưa kiểm chứng.
 
 | Phần | Nội dung | Phút | Cần máy hiện sóng |
 | --- | --- | --- | --- |
-| **P** | **Hàn và thử từng khối** | **240** | Không |
+| P1, P2 | Soi board, đo nguội | 30 | Không |
+| P3 | Cấp nguồn lần đầu | 10 | Không |
+| P4, P5 | Cắm Blue Pill, OLED, thử nhanh | 20 | Không |
 | M | Đấu tải, chỉnh ngưỡng quá áp, **hiệu chuẩn** | 55 | Không |
 | 1, 2 | Nguồn nội bộ, sai số đo | 20 | Không |
 | 3 | Sụt áp | 10 | Một lần |
@@ -281,79 +281,17 @@ Thời gian là ước lượng cho hai người, chưa kiểm chứng. Phần P
 | 7, 8 | Phục hồi, tải thật | 20 | Một phần |
 | — | Sao lưu, trả đồ | 10 | Không |
 
-Hàn khoảng 4 giờ, đo khoảng 3 giờ, chưa tính nghỉ và sửa lỗi.
+Kiểm tra board khoảng 1 giờ, chưa tính sửa lỗi. Đo khoảng 3 giờ, chưa tính nghỉ.
 
-> **Nên tách thành hai buổi:** buổi đầu chỉ hàn, làm hết phần P, cần mỏ hàn, đồng hồ và nguồn chỉnh được có giới hạn dòng. Buổi sau mới mượn máy hiện sóng và làm từ phần M. Nếu bắt buộc làm trong một ngày, xem mục 5.
+> **Làm hết phần P trước ngày đo** thì chỉ cần mượn máy hiện sóng một buổi và bắt đầu từ phần M. Nếu thiếu nguồn chỉnh được, ít nhất P1 và P2 phải xong trước.
 
-### Phần P. Hàn và thử từng khối
+### Phần P. Kiểm tra board
 
-Nguyên tắc: hàn xong khối nào, cấp điện thử khối đó. **Chưa cắm Blue Pill và OLED cho tới P4**, để lỗi ở mạch nguồn không làm hỏng chúng.
+**P1 đến P3** làm theo [phiếu kiểm tra board](kiem-tra-board.md). **Chưa cắm Blue Pill và OLED** cho tới khi P3 đạt hết, để lỗi ở mạch nguồn không làm hỏng chúng.
 
-Với mọi túi: hàn linh kiện dán trước, linh kiện xuyên lỗ sau. Trước khi cấp điện, rửa nhựa thông, soi từng IC bằng kính lúp tìm cầu thiếc, và đo nguội.
-
-Chiều linh kiện cần nhìn kỹ: IC theo dấu chấm chân 1, diode theo vạch ở cực K, terminal block quay miệng ra mép board. D1, D15, D19 (SMBJ15CA) là loại hai chiều, gắn chiều nào cũng được.
-
-**P1. Túi 1: đầu vào và ngắt quá áp.** 24 linh kiện.
-
-- Dán: Q1, Q2, U1, U2, D1, D19, R1, R2, R3, R4, R5, R7, R8, R19, C1, C22, C23.
-- Xuyên lỗ: D2, D3, R6, R9, RV1, kẹp cầu chì F1 và cầu chì, J1.
-- Hàn luôn chân vào điểm đo `V_PROT` và `GND` cạnh đó.
-
-Thử:
-
-1. Đồng hồ thông mạch: J1+ với J1−, và `V_PROT` với `GND`, không được kêu liên tục.
-2. Nguồn 5,0 V, giới hạn **0,1 A**, nối vào J1 (cực + phía trên). Dòng phải dưới 20 mA.
-3. Đo `V_PROT` so với `GND`: phải gần bằng áp của nguồn, thấp hơn không quá 0,1 V. Ghi `P1-5`.
-4. Nguồn 12,0 V, đo lại. Ghi `P1-12`.
-5. Vặn lên từ từ, không quá 16,5 V. `V_PROT` phải **sụt hẳn xuống** ở đâu đó trong khoảng 14,8–16,5 V. Nếu số giảm chậm chạp, chạm điện trở 220 Ω giữa `V_PROT` và `GND` để xả. Ghi áp nguồn lúc đó vào `P1-ovp`. Chưa cần chỉnh RV1.
-
-- **Nguồn báo CC:** tắt ngay. Kiểm tra chiều Q1, Q2 và cầu thiếc.
-- **`V_PROT` bằng 0 ở 5 V và 12 V:** kiểm tra cầu chì, chiều U1, U2, giá trị R4, R5, R7.
-- **`V_PROT` không sụt ở 16,5 V:** vặn nguồn xuống, kiểm tra U1, R3, R2. Không đi tiếp khi chưa sửa xong.
-
-**P2. Túi 2: nguồn điều khiển.** 17 linh kiện. Tắt và tháo nguồn khi hàn.
-
-- Dán: U3, U4, L1, L2, D4, D20, R10, R11, R12, C2, C3, C4, C5, C6, C7, C8.
-- Xuyên lỗ: R13.
-- Hàn chân vào `4V`, `5V` và `GND` ở hàng điểm đo bên trái.
-
-Thử: đo nguội `4V` và `5V` với `GND`, rồi nguồn 12,0 V, giới hạn **0,2 A**.
-
-| Điểm đo | Phải được | Ghi |
-| --- | --- | --- |
-| `4V` | 3,7–4,1 V | `P2-4V` |
-| `5V` | 4,75–5,25 V | `P2-5V` |
-
-- **`5V` cao hơn 5,25 V:** tắt ngay, kiểm tra R12 (22k) và R13 (3k). Cắm Blue Pill vào lúc này có thể hỏng nó.
-- **`4V` bằng 0:** kiểm tra U3, L1, C4. **`4V` đúng mà `5V` chỉ khoảng 3,5–3,8 V:** U4 chưa chạy, kiểm tra U4, L2, D4.
-
-**P3. Túi 3: phần còn lại.** Tắt và tháo nguồn khi hàn. Hàn theo từng vùng có chữ trên board:
-
-| Vùng | Dán | Xuyên lỗ |
-| --- | --- | --- |
-| Đo lường | U6, R14, R15, R16, R31–R37, R39, R40, D6, D7, D8, D11, D12, D13, C9, C12, C13 | D9, D10 |
-| Logic bảo vệ | U7, R17, R18, R20, R21, C11, C20, C21 | — |
-| Giám sát nguồn | U10, Q9, D18, R53, R55, R56, R59, R60, R61, R63, C17, C18, C24, C25 | D17, R54, R57, R58 |
-| Công tắc tải | Q3, Q4, Q7, D15, D16, D21, R22, R23, R25, R27–R30, R47, R62 | Q5, Q6, D5, D14, R24, R26, C19, J2 |
-| Vi điều khiển | SW1–SW4, R38, R41–R46, C14 | Đế cắm A1, J3, J4 |
-
-Hàn chân vào các điểm đo còn lại: `3V3`, `PG`, `EN`, `I_SENSE` và `SHDN`. `SHDN` (TP11) không có chữ trên board, xem hình. Chân nhô lên khoảng 8 mm để móc được đầu dò.
+Vị trí các điểm đo, dùng cho cả quy trình. `SHDN` (TP11) không có chữ trên board:
 
 ![Vị trí điểm đo trên board](img/board.png)
-
-Thử, **vẫn chưa cắm Blue Pill và OLED**:
-
-1. Đo nguội: J1+, J2+, `V_PROT`, `5V`, `3V3` với `GND`, que đỏ ở điểm đo. Không điểm nào được kêu liên tục.
-2. Nguồn 12,0 V, giới hạn 0,2 A.
-
-| Điểm đo | Phải được | Ghi |
-| --- | --- | --- |
-| `5V` | 4,75–5,25 V | `P3-5V` |
-| `PG` | 3,0–5,5 V | `P3-PG` |
-| J2+ so với J2− | Dưới 0,5 V (tải đang tắt) | `P3-J2` |
-
-- **`PG` gần 0 V:** một kênh giám sát đang báo hỏng. Kiểm tra U10, R53, R54, R56, R57.
-- **J2 có 12 V:** công tắc tải bị thông. Kiểm tra Q3, Q4, Q5, Q6, R24.
 
 **P4. Cắm Blue Pill và OLED.**
 
@@ -372,7 +310,7 @@ Thử, **vẫn chưa cắm Blue Pill và OLED**:
 4. Sờ gần (không chạm) các IC nguồn: không được có mùi khét hay nóng rát.
 5. Chụp hai mặt board, lưu `photo/board-truoc.jpg`, `photo/board-sau.jpg`.
 
-Tới đây board đã sẵn sàng để đo. Nếu tách hai buổi thì dừng ở đây.
+Tới đây board đã sẵn sàng để đo. Làm trước ngày đo thì dừng ở đây.
 
 ### Phần M. Chuẩn bị đo
 
@@ -585,7 +523,7 @@ Giữ nguyên cách đấu của test 5. Dây xung **`PB0`, tuyệt đối khôn
 
 **T6b. Đo thời gian ngắt.** Trigger **CH2 cạnh lên 1,5 V** ở giữa màn hình, **20 µs/ô**, nguồn **14,0 V**.
 
-1. Làm 3 lượt, lưu `T6b-1` đến `T6b-3`.
+1. Làm 3 lượt, lưu `T6b-1` đến `T6b-3`. `SHDN` chưa hàn chân thì một người tháo móc đầu dò, cắm mũi nhọn vào lỗ và giữ yên từ trước khi bấm SINGLE, người kia phát xung.
 2. Con trỏ 1 ở lúc CH1 vượt mức mV của ngưỡng tìm được ở T6a. Con trỏ 2 ở lúc CH1 còn dưới 10% giá trị đỉnh. Ghi thời gian.
 
 - **Hợp lệ khi:** thấy trọn đoạn dòng lên, `SHDN` lên, dòng về 0. Không thấy chỗ dòng lên thì đổi sang 50 µs/ô.
@@ -648,7 +586,7 @@ Nguồn **12,0 V**, giới hạn 3 A. CH1 ở cọc 8, 50 mV/ô; CH2 ở cọc 1
 | Khoảng 2 giờ | Phần M, test 2, 3, 5, 6, 7. Test 5 và 6 mỗi mã 2 lượt |
 | Dưới 2 giờ | Chỉ làm phần M và test 2, rồi hẹn lại buổi khác. Đừng đo vội test 6 |
 
-Nếu hỏng một bước quá 10 phút thì ghi chú, sang bước sau, cuối phiên quay lại. Nếu phần P kẹt quá 1 giờ ở một khối, gọi nơi cho mượn để dời phần đo.
+Nếu hỏng một bước quá 10 phút thì ghi chú, sang bước sau, cuối phiên quay lại. Nếu P3 đến P5 kẹt quá 1 giờ, dời phần đo sang buổi khác.
 
 Test 1, 4, 7 không cần máy hiện sóng, nên có thể làm bù sau nếu nhóm có nguồn chỉnh được.
 

@@ -1,6 +1,8 @@
 # Test plan đầy đủ, 29 bước đo
 
 > Bản mở rộng, chỉ dùng khi còn dư thời gian. Bản dùng chính là [test-plan.md](test-plan.md), gồm 8 test cốt lõi.
+>
+> Bản này viết khi board chưa được hàn. Board đã hàn sẵn thì thay phần hàn bằng phần P của [test-plan.md](test-plan.md).
 
 Kịch bản chạy các phép thử trong [Test Specification](../docs/test-specification.md) trong một phiên mượn máy hiện sóng và nguồn. Board được **hàn ngay tại chỗ** trước khi đo. Phiên đo chỉ thu dữ liệu, phân tích làm sau.
 
