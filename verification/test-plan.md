@@ -43,15 +43,15 @@ Cộng: 106.704 đ, tính cả dự phòng là 139.878 đ.
 
 | Có | Món | Số lượng | Giá mỗi đơn vị | Dùng để |
 | --- | --- | --- | --- | --- |
-| [ ] | [Dây điện 0,75 mm² đỏ](https://www.thegioiic.com/day-dien-don-nhieu-loi-dong-rv-0-75-0-75mm2-mau-do) | 2 m | 7.524 đ | Đường dòng lớn, dây cực dương |
-| [ ] | [Dây điện 0,75 mm² đen](https://www.thegioiic.com/day-dien-don-nhieu-loi-dong-rv-0-75-0-75mm2-mau-den) | 2 m | 7.524 đ | Đường dòng lớn, dây cực âm |
+| [ ] | [Dây điện 0,75 mm² đỏ](https://www.thegioiic.com/day-dien-don-nhieu-loi-dong-rv-0-75-0-75mm2-mau-do) | 3 m | 7.524 đ | Đường dòng lớn, dây cực dương |
+| [ ] | [Dây điện 0,75 mm² đen](https://www.thegioiic.com/day-dien-don-nhieu-loi-dong-rv-0-75-0-75mm2-mau-den) | 3 m | 7.524 đ | Đường dòng lớn, dây cực âm |
 | [ ] | [Cầu đấu TB-1512, 12 cực 15 A](https://www.thegioiic.com/tb-1512-cau-dau-dien-terminal-khoi-tu-dien-12-cuc-15a-600v-co-day-0-5-1-5mm2) | 1 | 11.970 đ | Nối và đổi cách ghép điện trở, không dùng breadboard |
 | [ ] | [Dây cắm cái–cái 20 cm](https://www.thegioiic.com/day-be-cai-cai-dai-20cm) | 10 sợi | 513 đ | UART, dây xung, ST-Link |
 | [ ] | [Dây kẹp cá sấu 2 đầu, 50 cm](https://www.thegioiic.com/day-kep-ca-sau-2-dau-dai-50cm-mau-ngau-nhien) | 4 sợi | 2.850 đ | Chỉ để đo áp và tải nhẹ. Mạch dòng lớn và ampe kế dùng dây 0,75 mm² |
 | [ ] | [Cầu chì ống F4A 5 × 20 mm](https://www.thegioiic.com/cau-chi-ong-thuy-tinh-4a-5x20mm-toc-do-f) | 3 | 570 đ | Thay F1 nếu đứt |
 | [ ] | Gạch men hoặc đĩa sứ | 1 | Có sẵn ở nhà | Kê điện trở nóng |
 
-Cộng: 60.306 đ. Cả hai bảng 1.1 và 1.2: 167.010 đ, tính cả dự phòng là 200.184 đ, chưa gồm phí giao hàng.
+Cộng: 75.354 đ. Cả hai bảng 1.1 và 1.2: 182.058 đ, tính cả dự phòng là 215.232 đ, chưa gồm phí giao hàng.
 
 ### 1.3. Mạch và đồ dùng của nhóm
 
@@ -107,7 +107,7 @@ Không có nguồn chỉnh được thì làm P3 đến P5 ở đầu ngày đo.
 ![Sơ đồ đấu bộ tải](img/wiring.png)
 
 1. Dán số 1 đến 12 lên cầu đấu, từ trái sang phải. Vít trên và vít dưới cùng số thông nhau. Mỗi vít kẹp tối đa 2 dây.
-2. Hàn domino 3 chân và hàng chân 2 chân vào module D4184.
+2. Hàn domino 3 chân và hàng chân 2 chân vào module D4184, nếu module chưa có sẵn. Hàn hai đoạn dây 0,75 mm², mỗi đoạn khoảng 15 cm, vào hai tai của từng điện trở nhôm (5 Ω và 20 Ω), rồi quấn băng keo điện quanh tai. Điện trở sứ có sẵn chân dây, bắt thẳng vào vít.
 3. Đấu các dây cố định bằng dây 0,75 mm²:
 
 | Nối | Từ | Tới |
