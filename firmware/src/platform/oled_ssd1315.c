@@ -14,6 +14,8 @@
 #define CTRL_CMD         0x00u          /* control byte: commands follow */
 #define CTRL_DATA        0x40u          /* control byte: display RAM follows */
 #define CMD_TIMEOUT_MS   10u
+#define SCL_PIN          GPIO_PIN_6     /* GPIOB, as in HAL_I2C_MspInit */
+#define SDA_PIN          GPIO_PIN_7
 #define FLUSH_TIMEOUT    pdMS_TO_TICKS(50)   /* 1 KB @ 400 kHz ~ 23 ms */
 
 static uint8_t s_fb[OLED_PAGES * OLED_W];   /* byte = 8 vertical px of one page */
@@ -25,6 +27,30 @@ static bool send_cmds(const uint8_t *cmds, uint16_t n)
 {
     return HAL_I2C_Mem_Write(&hi2c1, OLED_ADDR, CTRL_CMD, I2C_MEMADD_SIZE_8BIT,
                              (uint8_t *)cmds, n, CMD_TIMEOUT_MS) == HAL_OK;
+}
+
+/*
+ * Frees a stuck bus. An MCU reset in the middle of a flush can leave the OLED
+ * holding SDA low, and the F1 I2C can latch its BUSY flag; HAL then returns
+ * HAL_BUSY forever. Nine SCL pulses finish the pending byte + ACK, and the
+ * DeInit / Init pair resets the peripheral (SWRST) and its DMA channel.
+ */
+static void bus_recover(void)
+{
+    (void)HAL_I2C_DeInit(&hi2c1);
+
+    GPIO_InitTypeDef io = { .Pin = SCL_PIN | SDA_PIN, .Mode = GPIO_MODE_OUTPUT_OD,
+                            .Speed = GPIO_SPEED_FREQ_LOW };
+    HAL_GPIO_WritePin(GPIOB, SCL_PIN | SDA_PIN, GPIO_PIN_SET);   /* released */
+    HAL_GPIO_Init(GPIOB, &io);
+    for (int i = 0; i < 9; i++) {
+        HAL_GPIO_WritePin(GPIOB, SCL_PIN, GPIO_PIN_RESET);
+        vTaskDelay(1);
+        HAL_GPIO_WritePin(GPIOB, SCL_PIN, GPIO_PIN_SET);
+        vTaskDelay(1);
+    }
+
+    (void)HAL_I2C_Init(&hi2c1);   /* MspInit gives the pins back to I2C1 */
 }
 
 bool oled_init(void)
@@ -47,6 +73,7 @@ bool oled_init(void)
         0xA6,             /* normal (not inverted)                    */
         0xAF,             /* display on                               */
     };
+    bus_recover();
     oled_clear();
     return send_cmds(init, sizeof init) && oled_flush();
 }
@@ -89,12 +116,8 @@ bool oled_flush(void)
                               s_fb, sizeof s_fb) != HAL_OK)
         return false;
 
-    if (ulTaskNotifyTake(pdTRUE, FLUSH_TIMEOUT) == 0u) {
-        /* Bus stuck or device gone: reset the peripheral for the next try. */
-        (void)HAL_I2C_DeInit(&hi2c1);
-        (void)HAL_I2C_Init(&hi2c1);
-        return false;
-    }
+    if (ulTaskNotifyTake(pdTRUE, FLUSH_TIMEOUT) == 0u)
+        return false;   /* bus stuck: the caller's oled_init() recovers it */
     return !s_i2c_error;
 }
 

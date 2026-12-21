@@ -72,11 +72,31 @@ static void draw(const core_status_t *s, bool show_result)
     }
 }
 
-static void draw_menu(char lines[UI_ROWS][UI_LINE_LEN], uint8_t invert)
+/* Last row of the menu: the output can be ON meanwhile, so the state and its
+ * warnings / faults stay visible (FR-08, FR-10). */
+static void draw_menu(char lines[UI_ROWS][UI_LINE_LEN], uint8_t invert,
+                      const core_status_t *s, bool show_result)
 {
     oled_clear();
-    for (uint8_t r = 0; r < UI_ROWS; r++)
+    for (uint8_t r = 0; r < UI_ROWS - 1u; r++)
         oled_text(0, r, lines[r], (invert >> r) & 1u);
+
+    if (show_result)
+        oled_text(0, UI_ROWS - 1u, result_text(s->last_result), false);
+    else if (s->state == ST_FAULT)
+        draw_bits(UI_ROWS - 1u, state_name(s->state), s->faults, FAULT_COUNT, fault_short_name);
+    else
+        draw_bits(UI_ROWS - 1u, state_name(s->state), s->warn, WARN_COUNT, warn_short_name);
+}
+
+/* 1 Hz measurement log, for calibration (board_cal.c) and test records. Here
+ * and not in core_task: formatting must not cost protection time. */
+static void log_measurement(const core_status_t *s)
+{
+    uart_log_printf("meas vin=%ld vload=%ld i=%ld vdd=%ld valid=%d out=%d",
+                    (long)s->meas.vin_mv, (long)s->meas.vload_mv,
+                    (long)s->meas.iload_ma, (long)s->meas.vdd_mv,
+                    s->meas.valid, s->output_on);
 }
 
 static void display_task(void *arg)
@@ -85,6 +105,7 @@ static void display_task(void *arg)
     bool oled_ok = false;
     TickType_t next_init = 0;
     uint32_t seen_seq = 0;
+    uint32_t cycle = 0;
     TickType_t result_until = 0;
     TickType_t last_wake = xTaskGetTickCount();
 
@@ -103,6 +124,8 @@ static void display_task(void *arg)
 
         core_status_t s;
         core_get_status(&s);
+        if (cycle++ % (1000u / DISPLAY_PERIOD_MS) == 0u)
+            log_measurement(&s);
 
         /* A new command result stays on screen for DISPLAY_RESULT_MS. */
         if (s.result_seq != seen_seq) {
@@ -115,7 +138,7 @@ static void display_task(void *arg)
             char menu[UI_ROWS][UI_LINE_LEN];
             uint8_t invert;
             if (ui_get_view(menu, &invert))
-                draw_menu(menu, invert);
+                draw_menu(menu, invert, &s, show_result);
             else
                 draw(&s, show_result);
             if (!oled_flush()) {

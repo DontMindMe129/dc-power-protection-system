@@ -1,28 +1,366 @@
 % Nguồn nội dung: docs/software-specification.md, firmware/
+% Slide Chương 5 yêu cầu các sơ đồ phần mềm: architecture diagram, flowchart,
+% data flow diagram, state machine diagram (lưu đồ dùng đúng ký hiệu của slide).
 \chapter{Thiết kế firmware}
 \label{chap:firmware}
 
+Chương này trình bày firmware trên STM32F103C8T6, phần hiện thực các chức năng được giao cho phần mềm ở Mục~\ref{sec:phan-chia}. Hành vi mức hệ thống (các trạng thái, khởi động, ngắt, phục hồi) đã có ở Mục~\ref{sec:trang-thai}. Theo slide Chương 5, phần mềm được mô tả bằng sơ đồ kiến trúc, sơ đồ luồng dữ liệu, máy trạng thái (Hình~\ref{fig:trang-thai}) và lưu đồ giải thuật.
+
+Firmware viết bằng C, khởi tạo ngoại vi bằng STM32CubeMX và thư viện HAL, build bằng CMake với GCC cho ARM, khoảng 2.500 dòng do nhóm viết. Firmware đã build được nhưng chưa chạy trên board thật.
+
 \section{Kiến trúc phần mềm}
-\chuaviet
+\label{sec:kien-truc-sw}
 
+Firmware chia làm ba tầng đặt trên HAL và FreeRTOS (Hình~\ref{fig:kien-truc-sw}):
+\begin{itemize}
+  \item \textbf{Tầng logic} chứa mọi quyết định: quy đổi số đo, giám sát ngưỡng, máy trạng thái, kiểm tra cấu hình, menu. Tầng này không đụng tới phần cứng, nên chạy được trên máy tính để kiểm thử (Mục~\ref{sec:host-test}).
+  \item \textbf{Tầng nền tảng} là các driver: ADC, chân báo lỗi, chân điều khiển, Flash, nút, OLED, UART, watchdog.
+  \item \textbf{Tầng ứng dụng} tạo các task FreeRTOS; mỗi task lấy dữ liệu từ tầng nền tảng, gọi tầng logic rồi đưa kết quả ra.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[hinh,
+      tang/.style={draw, fill=gray!12, minimum height=1.45cm, minimum width=12.6cm, anchor=west},
+      ten/.style={anchor=west, text width=2.7cm, align=left, font=\small\bfseries},
+      mod/.style={draw, fill=white, minimum height=1.0cm, align=center, inner sep=2pt},
+    ]
+    % Mỗi tầng: tên bên trái, các module xếp đều trong dải xám rộng 12,6 cm (bắt đầu ở x = 2,9)
+    \foreach \y/\t in {6/{Tầng ứng dụng\\\mdseries\footnotesize\texttt{src/app}},
+                       4.2/{Tầng logic\\\mdseries\footnotesize\texttt{src/logic}},
+                       2.4/{Tầng nền tảng\\\mdseries\footnotesize\texttt{src/platform}},
+                       0.6/{HAL và\\FreeRTOS}} {
+      \node[ten] at (0,\y) {\t};
+      \node[tang] at (2.9,\y) {};
+    }
+    % n module trong một tầng: rộng (12,6 - 0,25(n+1))/n
+    \foreach \i/\t in {0/{core\\(bảo vệ)}, 1/{ui\\(nút, menu)}, 2/{disp\\(màn hình)}, 3/{log, heartbeat,\\watchdog}}
+      \node[mod, minimum width=2.9cm] at (2.9+0.25+1.45+\i*3.15,6) {\t};
+    \foreach \i/\t in {0/{Quy đổi,\\lọc}, 1/{Giám sát\\ngưỡng}, 2/{Máy\\trạng thái}, 3/{Kiểm tra\\cấu hình}, 4/{Menu,\\chống dội}}
+      \node[mod, minimum width=2.27cm] at (2.9+0.25+1.135+\i*2.52,4.2) {\t};
+    \foreach \i/\t in {0/{ADC}, 1/{Chân\\báo lỗi}, 2/{Chân\\ENABLE}, 3/{Flash}, 4/{Nút,\\OLED}, 5/{UART,\\watchdog}}
+      \node[mod, minimum width=1.8cm] at (2.9+0.25+0.9+\i*2.05,2.4) {\t};
+    \node[mod, minimum width=12.1cm] at (2.9+6.3,0.6) {Driver HAL do CubeMX sinh; nhân FreeRTOS (task, hàng đợi, thông báo)};
+  \end{tikzpicture}
+  \caption{Kiến trúc phần mềm theo tầng. Mỗi tầng chỉ dùng tầng ngay dưới, riêng tầng logic không phụ thuộc phần cứng và chỉ được tầng ứng dụng gọi}
+  \label{fig:kien-truc-sw}
+\end{figure}
+Hình~\ref{fig:dfd} là sơ đồ luồng dữ liệu. Có hai đường ngắt tải. Đường thường đi qua lấy mẫu, quy đổi, giám sát và máy trạng thái trong task core, chu kỳ 1 ms. Đường khẩn cấp là ngắt (ISR) của hai chân báo lỗi, hạ \net{MCU_ENABLE} ngay mà không chờ task nào. Nút nhấn chỉ gửi lệnh cho task core, màn hình chỉ đọc trạng thái do task core công bố.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[hinh,
+      ngoai/.style={draw, line width=1pt, fill=white, minimum height=1cm, text width=1.7cm, align=center},
+      xl/.style={draw, circle, fill=white, text width=1.35cm, align=center, inner sep=1pt, font=\footnotesize},
+      kho/.style={minimum height=0.6cm, text width=1.7cm, align=center, inner sep=2pt, font=\footnotesize,
+        append after command={
+          (\tikzlastnode.north west) edge[-] (\tikzlastnode.north east)
+          (\tikzlastnode.south west) edge[-] (\tikzlastnode.south east)}},
+    ]
+    % Cột: thực thể trái 0; tiến trình 3,75 / 6,8 / 10,05; màn hình 11,6; thực thể phải 13,9
+    % Hàng trên: giao diện người dùng
+    \node[ngoai] (btn) at (0,6.6) {Nút nhấn};
+    \node[xl] (p5) at (3.75,6.6) {5. Nút, menu};
+    \node[kho, text width=2.4cm] (cmd) at (6.8,6.6) {Lệnh, cấu hình đề nghị};
+    \node[xl] (p6) at (11.6,6.6) {6. Vẽ màn hình};
+    \node[ngoai, text width=1.2cm] (oled) at (13.9,6.6) {OLED};
+    \node[kho] (st) at (11.6,4.95) {Trạng thái\\công bố};
+    % Hàng giữa: đường bảo vệ thường (task core)
+    \node[ngoai] (sense) at (0,3.6) {Voltage và Current Sensing};
+    \node[xl] (p1) at (3.75,3.6) {1. Lấy mẫu, quy đổi, lọc};
+    \node[xl] (p2) at (6.8,3.6) {2. Giám sát ngưỡng};
+    \node[xl] (p3) at (10.05,3.6) {3. Máy trạng thái};
+    \node[ngoai] (sw) at (13.9,3.6) {Power Switch, mạch chốt};
+    \node[kho, text width=3.0cm] (cfg) at (8.4,1.3) {Cấu hình đang áp dụng};
+    % Hàng dưới: đường khẩn cấp
+    \node[ngoai] (hw) at (0,0.0) {HW\_OCP, Power Supervisor};
+    \node[xl] (p4) at (3.75,0.0) {4. ISR khẩn cấp};
+    % Luồng
+    \draw[->] (btn) -- node[nhan, above] {mức chân} (p5);
+    \draw[->] (p5) -- (cmd);
+    \draw[->] (cmd.east) -| (p3.125);
+    \draw[->] (sense) -- node[nhan, above] {analog} (p1);
+    \draw[->] (p1) -- node[nhan, above] {số đo} (p2);
+    \draw[->] (p2) -- node[nhan, above] {cảnh báo,\\ngắt} (p3);
+    \draw[->] (p3) -- node[nhan, above] {ENABLE,\\CLEAR} (sw);
+    \draw[->] (p3.north) |- (st.west);
+    \draw[->] (st) -- (p6);
+    \draw[->] (p6) -- (oled);
+    \draw[->] (p3.235) -- node[nhan, right] {áp dụng} (p3.235 |- cfg.north);
+    \draw[->] (p2.305 |- cfg.north) -- node[nhan, left] {ngưỡng} (p2.305);
+    \draw[->] (hw) -- node[nhan, above] {PB12,\\PB14} (p4);
+    \draw[->] (p4.east) -| node[nhan, above, pos=0.3] {cờ sự kiện} (p3.345);
+    \draw[->] (p4.south) -- ++(0,-0.55) -| node[nhan, above, pos=0.25] {\net{MCU_ENABLE} = LOW, trực tiếp} (sw.south);
+  \end{tikzpicture}
+  \caption{Sơ đồ luồng dữ liệu của firmware. Hình chữ nhật đậm: thực thể bên ngoài; hình tròn: tiến trình; hai đường kẻ ngang: kho dữ liệu. Tiến trình 1, 2, 3 chạy trong task core}
+  \label{fig:dfd}
+\end{figure}
 \section{Tổ chức thực thi trên FreeRTOS}
-\chuaviet
+\label{sec:freertos}
 
-\section{Thu thập và xử lý dữ liệu đo}
-\chuaviet
+Thiết bị có các công việc với nhịp rất khác nhau: bảo vệ chạy mỗi 1 ms, đọc nút mỗi 5 ms, vẽ màn hình mỗi 100 ms, còn gửi một khung hình OLED mất vài ms. Với FreeRTOS, mỗi công việc là một task viết tuần tự; task bảo vệ có ưu tiên cao nhất nên luôn chạy ngay khi có số đo mới, dù task màn hình đang làm gì. Bảng~\ref{tab:task} là các task.
 
-\section{Cấu hình vận hành}
-\chuaviet
+\begin{table}[htbp]
+  \centering
+  \caption{Các task FreeRTOS}
+  \label{tab:task}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.6cm}X@{}}
+    \toprule
+    Task & Ưu tiên & Chu kỳ & Việc \\
+    \midrule
+    core & 5 (cao nhất) & 1 ms (mỗi lượt ADC) & Quy đổi, giám sát, máy trạng thái, ghi đầu ra \\
+    ui & 3 & 5 ms & Đọc nút, menu; gửi lệnh cho core \\
+    disp & 2 & 100 ms & Vẽ màn hình \\
+    log & 1 & Khi có dữ liệu & Gửi log qua UART \\
+    heartbeat & 1 & 250 ms & Nháy LED báo hệ thống còn chạy \\
+    wdog & 1 & 100 ms & Làm mới watchdog khi mọi task còn sống \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
-\section{Giám sát và bảo vệ}
-\chuaviet
+Chỉ task core được quyết định \net{MCU_ENABLE}, nên không có hai nơi cùng ra lệnh bật tải. Ngoại lệ là ISR khẩn cấp, chỉ được phép hạ \net{MCU_ENABLE}, không bao giờ bật. ISR này có mức ưu tiên cao nhất (0), không bị FreeRTOS che, nên luôn chạy ngay trong vài µs.
 
-\section{Khởi động, trạng thái và phục hồi}
-\chuaviet
+\section{Đo, cấu hình và giám sát}
+\label{sec:do-sw}
 
-\section{Giao diện người dùng}
-\chuaviet
+\paragraph{Đo} Timer TIM3 kích ADC mỗi 1 ms; ADC quét \Vin, \Vload, \Iload{} và điện áp tham chiếu nội VREFINT, DMA chép kết quả rồi đánh thức task core. Firmware dùng VREFINT để tính lại điện áp 3,3 V thực tế, nhờ đó sai số của LDO không ảnh hưởng phép đo. Mọi phép tính dùng số nguyên (mV, mA). Số đo dùng cho bảo vệ là trung bình 4 mẫu gần nhất. Nếu 10 ms không có số đo mới hoặc điện áp tham chiếu bất thường, dữ liệu bị đánh dấu không hợp lệ: đang bật thì ngắt tải, đang tắt thì không cho bật.
 
-\section{Timing và watchdog}
-\chuaviet
+\paragraph{Cấu hình} Có ba profile, khác nhau ở ngưỡng dòng, thời gian cho phép dòng cao và ngưỡng sụt áp (Bảng~\ref{tab:profile}). Sau reset, firmware luôn nạp RESISTIVE (\req{FR-01}); người dùng sửa tham số nào thì bộ đó thành CUSTOM.
+\label{sec:cau-hinh-sw}
 
+\begin{table}[htbp]
+  \centering
+  \caption{Các profile cấu hình}
+  \label{tab:profile}
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Tham số & RESISTIVE & ELECTRONIC & FAN \\
+    \midrule
+    \Vin{} ngắt thấp / cảnh báo thấp & 4,6 V / 4,8 V & như RESISTIVE & như RESISTIVE \\
+    \Vin{} cảnh báo cao / ngắt cao & 15,2 V / 15,6 V & như RESISTIVE & như RESISTIVE \\
+    Thời gian cho phép thấp áp / quá áp & 500 ms / 200 ms & như RESISTIVE & như RESISTIVE \\
+    \Iload{} cảnh báo / ngắt & 0,95 A / 1,5 A & 0,95 A / 1,95 A & 0,95 A / 1,95 A \\
+    Thời gian cho phép dòng cao & 100 ms & 200 ms & 900 ms \\
+    \Vdrop{} cảnh báo / ngắt & 0,3 V / 0,5 V & 0,4 V / 0,7 V & 0,4 V / 0,7 V \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Một bộ cấu hình chỉ được áp dụng khi qua các quy tắc ở Bảng~\ref{tab:mien-cau-hinh}. Giới hạn trên được lấy từ yêu cầu sản phẩm trừ đi sai số đo và độ trễ ngắt, nên người dùng không thể đặt một cấu hình vượt giới hạn của thiết bị.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Miền chỉnh và quy tắc kiểm tra cấu hình}
+  \label{tab:mien-cau-hinh}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{4.4cm}X@{}}
+    \toprule
+    Nhóm & Miền chỉnh & Quy tắc \\
+    \midrule
+    \Vin & 4,5--15,9 V, bước 0,1 V & ngắt thấp $<$ cảnh báo thấp $<$ cảnh báo cao $<$ ngắt cao; 15,9 V dưới ngưỡng quá áp phần cứng \\
+    \Iload & cảnh báo tới 0,95 A, ngắt tới 1,95 A & 1 A và 2 A trừ sai số 0,05 A (\req{PR-PERF-02}, \req{PR-PERF-03}) \\
+    Thời gian & 10 ms--60 s & thời gian dòng cao $+$ 10 ms $\le 1$ s (\req{PR-PERF-03}) \\
+    \Vdrop & 0,3--1,0 V, bước 0,05 V & ngắt $-$ cảnh báo $\ge 0{,}2$ V \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Giám sát} Mỗi 1 ms, task core so số đo với ngưỡng cảnh báo và ngưỡng ngắt. Mỗi nguyên nhân có một bit riêng, nên nhiều nguyên nhân cùng lúc đều được ghi nhận. Một số quy tắc đã chốt:
+\label{sec:giam-sat-sw}
+\begin{itemize}
+  \item mức ngắt phải xuất hiện hai lượt liên tiếp (2 ms) mới ngắt, để một mẫu nhiễu không gây FAULT;
+  \item mỗi vùng cảnh báo có một bộ đếm thời gian, chỉ chạy khi tải đang bật; hết thời gian cho phép thì ngắt;
+  \item \Vdrop{} chỉ được xét sau 20 ms kể từ lúc bật tải, vì lúc đầu \Vload{} còn đang tăng (Mục~\ref{sec:trang-thai}).
+\end{itemize}
+
+\paragraph{Đường khẩn cấp} Khi HW\_OCP giữ lỗi (cạnh lên PB12) hoặc nguồn đường bảo vệ hỏng (cạnh xuống PB14), ISR hạ \net{MCU_ENABLE} ngay, rồi đặt cờ để task core xử lý ở lượt sau. Với lỗi HW\_OCP, ISR còn ghi một bản ghi vào trang Flash cuối, để lỗi không bị quên khi mất nguồn: lần khởi động sau, firmware thấy bản ghi thì vào FAULT và chờ người dùng phục hồi.
+
+\section{Khởi động, phục hồi và giao diện}
+\label{sec:sm-sw}
+
+Máy trạng thái ở Hình~\ref{fig:trang-thai} được viết thành một hàm nhận đầu vào (số đo, lỗi, lệnh) và trả về quyết định (bật hay tắt tải, có xóa mạch chốt không). Hàm không đụng phần cứng nên kiểm thử được trên máy tính. Thứ tự ưu tiên theo đặc tả: lỗi thắng mọi lệnh; OFF thắng ON khi đến cùng lúc; lệnh không hợp trạng thái bị từ chối kèm thông báo (\req{FR-02}). Khi phục hồi không đạt, firmware báo nguyên nhân cụ thể (\req{FR-11}).
+
+\label{sec:ui-sw}
+Task ui đọc 4 nút mỗi 5 ms và lọc dội trong 20 ms. Nút ON/OFF luôn bật hoặc tắt được tải, kể cả khi đang ở menu. Nhấn ngắn MENU/OK mở menu cấu hình; giữ 1 s ở màn hình chính là lệnh phục hồi. Trong menu, UP/DOWN chọn mục và đổi giá trị, OK để xác nhận; chọn Apply thì gửi cấu hình cho task core, chọn Exit hoặc giữ MENU/OK 1 s thì thoát và bỏ các thay đổi chưa áp dụng.
+
+Màn hình OLED hiển thị 8 dòng: trạng thái hệ thống và đầu ra, bốn giá trị \Vin, \Vload, \Iload, \Vdrop, các cảnh báo và lỗi đang có, kết quả lệnh gần nhất. Màn hình vẽ lại mỗi 100 ms, đạt yêu cầu $\le 200$ ms của \req{PR-PERF-08}. Lỗi màn hình hay UART không ảnh hưởng chức năng bảo vệ.
+
+\section{Lưu đồ giải thuật}
+\label{sec:luu-do}
+
+Các lưu đồ dùng ký hiệu theo slide Chương 5: hình chữ nhật bo góc cho bắt đầu và kết thúc, hình chữ nhật cho xử lý, hình thoi cho rẽ nhánh, hình bình hành cho nhập dữ liệu, hình chữ nhật hai vạch đứng cho chương trình con.
+
+Hình~\ref{fig:ld-khoi-dong} là (a) chương trình chính chạy một lần sau reset, với \net{MCU_ENABLE} ở mức LOW ngay từ đầu, và (b) Startup Checks do task core thực hiện ở INITIALIZING.
+
+\begin{figure}[p]
+  \centering
+  \begin{tikzpicture}[hinh, node distance=5.5mm]
+    % (a) Chương trình chính
+    \node[ldbd] (a1) at (0,0) {START\\(cấp nguồn, reset)};
+    \node[font=\small\bfseries] at (0,1.25) {(a) Chương trình chính};
+    \node[ld, text width=3.6cm, below=of a1] (a2) {Khởi tạo HAL, clock; \net{MCU_ENABLE} = LOW, CLEAR = LOW};
+    \node[ld, text width=3.6cm, below=of a2] (a3) {Khởi tạo ADC, DMA, TIM3, I\textsuperscript{2}C, USART, IWDG};
+    \node[ldnx, text width=3.2cm, below=of a3] (a4) {Đọc và xóa cờ lý do reset};
+    \node[ldnx, text width=3.6cm, below=of a4] (a5) {Đọc bản ghi HW\_OCP trong Flash};
+    \node[ldcc, text width=3.6cm, below=of a5] (a6) {Tạo hàng đợi, 6 task; khởi động ADC};
+    \node[ld, text width=3.6cm, below=of a6] (a7) {Bật watchdog, chạy scheduler};
+    \node[ldbd, below=of a7] (a8) {END\\(các task chạy)};
+    \foreach \u/\v in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6,a6/a7,a7/a8} \draw[->] (\u) -- (\v);
+
+    % (b) Startup Checks: cột chính x = 7, cột phụ x = 11,7
+    \node[ldbd] (b1) at (7,0) {START\\(INITIALIZING)};
+    \node[font=\small\bfseries] at (7,1.25) {(b) Startup Checks (task core)};
+    \node[ldnx, text width=3.4cm, below=of b1] (b2) {Lấy số đo, mức PB12, PB14};
+    \node[ldqd, below=of b2] (b3) {Dữ liệu, nguồn và \Vin{} hợp lệ?};
+    \node[ldqd, below=15mm of b3] (b5) {Có bản ghi HW\_OCP?};
+    \node[ldqd, below=of b5] (b6) {PB12 báo lỗi?};
+    \node[ld, text width=3.4cm, below=of b6] (b7) {CLEAR = HIGH 2 ms, rồi chờ 2 ms};
+    \node[ldqd, below=of b7] (b8) {PB12 còn lỗi?};
+    \node[ldqd, below=9mm of b8] (b10) {Cấu hình hợp lệ, không có điều kiện ngắt?};
+    \node[ldbd, text width=3.9cm, below=of b10] (b11) {END\\(READY, đầu ra OFF)};
+    \node[ldqd, text width=1.9cm] (b4) at (b3 -| 11.8,0) {Đã quá 2 s?};
+    \node[ldbd, text width=2.9cm] (f1) at ($(b4.south)+(0,-1.05)$) {FAULT\\(hết thời gian)};
+    \node[ldbd, text width=2.9cm] (f2) at (b5 -| 11.8,0) {FAULT\\(quá dòng phần cứng)};
+    \node[ld, text width=2.9cm] (b9) at (b8 -| 11.8,0) {Ghi bản ghi HW\_OCP};
+    \node[ldbd, text width=2.9cm] (f3) at (b10 -| 11.8,0) {FAULT\\(nêu nguyên nhân)};
+
+    \draw[->] (b1) -- (b2);
+    \draw[->] (b2) -- (b3);
+    \draw[->] (b3) -- node[yn, above, near start] {N} (b4);
+    \draw[->] (b4) -- node[yn, right, near start] {Y} (f1);
+    \draw[->] (b4.north) -- node[yn, right, near start] {N} (b4.north |- b2) -- node[nhan, above] {chờ lượt kế} (b2.east);
+    \draw[->] (b3) -- node[yn, right, near start] {Y} (b5);
+    \draw[->] (b5) -- node[yn, above, near start] {Y} (f2);
+    \draw[->] (b5) -- node[yn, right, near start] {N} (b6);
+    \draw[->] (b6) -- node[yn, right, near start] {Y} (b7);
+    \draw[->] (b7) -- (b8);
+    \draw[->] (b8) -- node[yn, above, near start] {Y} (b9);
+    \draw[->] (b9) -- (f2);
+    \coordinate (j) at ($(b8.south)!0.5!(b10.north)$);
+    \draw[->] (b8) -- node[yn, right, near start] {N} (b10);
+    \draw[->] (b6.west) -- node[yn, above, near start] {N} ++(-0.7,0) |- (j);
+    \draw[->] (b10) -- node[yn, right, near start] {Y} (b11);
+    \draw[->] (b10) -- node[yn, above, near start] {N} (f3);
+  \end{tikzpicture}
+  \caption{Lưu đồ khởi động: (a) chương trình chính; (b) Startup Checks}
+  \label{fig:ld-khoi-dong}
+\end{figure}
+
+Hình~\ref{fig:ld-core} là vòng lặp của task core. Ghi đầu ra đứng ngay sau máy trạng thái, trước các việc công bố trạng thái và ghi log, để tải được ngắt sớm nhất.
+
+\begin{figure}[p]
+  \centering
+  \begin{tikzpicture}[hinh, node distance=5.5mm]
+    \node[ldbd] (c1) at (0,0) {START\\(task core)};
+    \node[ld, text width=4.6cm, below=of c1] (c2) {Nạp hiệu chuẩn; máy trạng thái về INITIALIZING};
+    \node[ld, text width=4.6cm, below=8mm of c2] (c3) {Chờ thông báo ADC, tối đa 10 ms};
+    \node[ldqd, below=of c3] (c4) {Có lượt quét mới?};
+    \node[ld, text width=4.6cm, below=of c4] (c6) {Quy đổi mV, mA; trung bình 4 mẫu};
+    \node[ldcc, text width=4.6cm, below=8mm of c6] (c7) {Nhận cấu hình đề nghị (chỉ khi OFF)};
+    \node[ldcc, text width=4.6cm, below=of c7] (c8) {Giám sát: so ngưỡng, bộ đếm thời gian};
+    \node[ldnx, text width=4.2cm, below=of c8] (c9) {Lấy cờ sự kiện ISR, mức PB12, PB14, lệnh};
+    \node[ldcc, text width=4.6cm, below=of c9] (c10) {Máy trạng thái};
+    \node[ld, text width=4.6cm, below=of c10] (c11) {Ghi đầu ra: tắt trước, bật sau cùng};
+    \node[ld, text width=4.6cm, below=of c11] (c12) {Công bố trạng thái; báo sống cho watchdog; ghi log};
+    \node[ld, text width=3.4cm] (c5) at (c4 -| 5.6,0) {Đánh dấu dữ liệu không hợp lệ};
+    \draw[->] (c1) -- (c2);
+    \draw[->] (c2) -- (c3);
+    \draw[->] (c3) -- (c4);
+    \draw[->] (c4) -- node[yn, above, near start] {N} (c5);
+    \draw[->] (c4) -- node[yn, right, near start] {Y} (c6);
+    \draw[->] (c5.south) |- ($(c6.south)!0.5!(c7.north)$);
+    \foreach \u/\v in {c6/c7,c7/c8,c8/c9,c9/c10,c10/c11,c11/c12} \draw[->] (\u) -- (\v);
+    \draw[->] (c12.south) -- ++(0,-0.5) -| (-3.6,0 |- c12) |- ($(c2.south)!0.5!(c3.north)$);
+  \end{tikzpicture}
+  \caption{Lưu đồ vòng lặp task core (chu kỳ 1 ms)}
+  \label{fig:ld-core}
+\end{figure}
+
+Hình~\ref{fig:ld-isr-ui} gồm ISR khẩn cấp (ngắn nhất có thể, không chờ) và vòng lặp task ui (chỉ gửi lệnh cho task core, không ghi trực tiếp vào chân nào).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[hinh, node distance=5.5mm]
+    % (a) ISR khẩn cấp
+    \node[ldbd, text width=3.4cm] (d1) at (0,0) {START\\(PB12 lên hoặc PB14 xuống)};
+    \node[font=\small\bfseries] at (0,1.45) {(a) ISR khẩn cấp};
+    \node[ld, text width=3.4cm, below=of d1] (d2) {\net{MCU_ENABLE} = LOW};
+    \node[ldqd, text width=2.5cm, below=of d2] (d3) {Ngắt từ PB12?};
+    \node[ld, text width=3.4cm, below=of d3] (d4) {Đặt cờ quá dòng};
+    \node[ldqd, text width=2.2cm, below=of d4] (d5) {PB12 vẫn HIGH?};
+    \node[ld, text width=3.4cm, below=of d5] (d6) {Ghi bản ghi HW\_OCP vào Flash};
+    \node[ldbd, text width=2.6cm, below=9mm of d6] (d8) {END};
+    \node[ld, text width=2.2cm] (d7) at (d4 -| 3.9,0) {Đặt cờ sự kiện nguồn};
+    \coordinate (k) at ($(d6.south)!0.5!(d8.north)$);
+    \draw[->] (d1) -- (d2);
+    \draw[->] (d2) -- (d3);
+    \draw[->] (d3) -- node[yn, right, near start] {Y} (d4);
+    \draw[->] (d3) -| node[yn, above, pos=0.2] {N} (d7);
+    \draw[->] (d4) -- (d5);
+    \draw[->] (d5) -- node[yn, right, near start] {Y} (d6);
+    \draw[->] (d6) -- (d8);
+    \draw[->] (d5.west) -- node[yn, above, near start] {N} ++(-0.5,0) |- (k);
+    \draw[->] (d7) |- (k);
+
+    % (b) Task ui
+    \node[ldbd] (e1) at (8.0,0) {START\\(task ui)};
+    \node[font=\small\bfseries] at (8.0,1.45) {(b) Task ui (chu kỳ 5 ms)};
+    \node[ld, text width=3.4cm, below=of e1] (e2) {Khởi tạo menu};
+    \node[ldnx, text width=3.2cm, below=8mm of e2] (e3) {Đọc 4 nút, trạng thái công bố};
+    \node[ldcc, text width=3.4cm, below=of e3] (e4) {Chống dội phím};
+    \node[ldqd, text width=2.2cm, below=of e4] (e5) {Có thao tác nút?};
+    \node[ldqd, text width=2.2cm, below=8mm of e5] (e7) {Có kết quả Apply?};
+    \node[ld, text width=3.4cm, below=8mm of e7] (e9) {Cập nhật menu; báo sống; chờ đủ 5 ms};
+    \node[ld, text width=2.4cm] (e6) at (e5 -| 11.95,0) {Gửi lệnh hoặc cấu hình};
+    \node[ld, text width=2.4cm] (e8) at (e7 -| 11.95,0) {Hiện kết quả trên menu};
+    \draw[->] (e1) -- (e2);
+    \draw[->] (e2) -- (e3);
+    \draw[->] (e3) -- (e4);
+    \draw[->] (e4) -- (e5);
+    \draw[->] (e5) -- node[yn, above, near start] {Y} (e6);
+    \draw[->] (e5) -- node[yn, right, near start] {N} (e7);
+    \draw[->] (e6.south) |- ($(e5.south)!0.5!(e7.north)$);
+    \draw[->] (e7) -- node[yn, above, near start] {Y} (e8);
+    \draw[->] (e7) -- node[yn, right, near start] {N} (e9);
+    \draw[->] (e8.south) |- ($(e7.south)!0.5!(e9.north)$);
+    \draw[->] (e9.south) -- ++(0,-0.5) -| (5.6,0 |- e9) |- ($(e2.south)!0.5!(e3.north)$);
+  \end{tikzpicture}
+  \caption{Lưu đồ (a) ISR khẩn cấp và (b) vòng lặp task ui}
+  \label{fig:ld-isr-ui}
+\end{figure}
+\section{Thời gian ngắt và tài nguyên}
+\label{sec:timing}
+
+\req{PR-PERF-11} yêu cầu ngắt trong 10 ms kể từ khi điều kiện đạt ngưỡng. Bảng~\ref{tab:ngan-sach-sw} là ước lượng trường hợp xấu nhất; phần còn lại cho mạch đo và Power Switch là biên dự phòng. Con số thật sẽ được đo bằng oscilloscope ở phép thử TS-IN-04.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Ước lượng thời gian ngắt phần mềm}
+  \label{tab:ngan-sach-sw}
+  \small
+  \begin{tabularx}{\textwidth}{@{}Xr@{}}
+    \toprule
+    Thành phần & Xấu nhất \\
+    \midrule
+    Chờ lượt quét ADC kế tiếp & 1 ms \\
+    Trung bình 4 mẫu đạt ngưỡng & 4 ms \\
+    Xác nhận lượt thứ hai & 1 ms \\
+    \midrule
+    Cộng phần firmware & $\approx 6$ ms \\
+    Còn lại cho mạch đo và Power Switch & $\approx 4$ ms \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Bản build Release dùng 38.820 B Flash (60\% của 63 KB) và 14.880 B RAM (73\% của 20 KB, gồm 10 KB heap của FreeRTOS). Watchdog IWDG reset MCU nếu một task bị treo quá khoảng 0,67 s; mọi lỗi nặng (HardFault, tràn stack) đều tắt đầu ra trước rồi chờ watchdog reset. Sau reset, tải chỉ bật lại khi người dùng nhấn ON.
+
+\section{Kiểm thử logic trên máy tính}
+\label{sec:host-test}
+
+Vì tầng logic không phụ thuộc phần cứng, nhóm biên dịch nó trên máy tính cùng 7 chương trình kiểm thử: cấu hình, chống dội, định dạng số, quy đổi số đo, giám sát, máy trạng thái và menu. Mỗi chương trình đưa vào chuỗi đầu vào giả lập và kiểm tra quyết định đầu ra, ví dụ dòng vượt ngưỡng chỉ thành điều kiện ngắt ở lượt thứ hai. Cả 7 chương trình đều đạt.
+
+Riêng máy trạng thái có 12 kịch bản: khởi động, phân xử lệnh (OFF thắng ON, lệnh sai trạng thái bị từ chối), phục hồi sau HW\_OCP và sự cố nguồn. Để chắc kiểm thử bắt được lỗi, nhóm cố ý làm sai mã ở bốn chỗ; cả bốn lần đều có kiểm thử báo lỗi.
+
+Kiểm thử phát hiện một chỗ vi phạm \req{FR-02}: lệnh ON lúc INITIALIZING bị bỏ qua mà không báo. Nhóm đã sửa để firmware báo ``lệnh bị từ chối do sai trạng thái'' và thêm kiểm thử cho trường hợp này. Kiểm thử trên máy tính chỉ chứng minh logic; timing, ADC và Power Switch phải đo trên board (Chương~\ref{chap:kiem-chung}).

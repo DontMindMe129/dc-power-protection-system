@@ -1,22 +1,309 @@
 % Nguồn nội dung: docs/design-specification.md, docs/diagrams/*.svg
+% Theo slide Chương 2 (Design Specification, Design Issues, System partitioning).
 \chapter{Thiết kế hệ thống}
 \label{chap:thiet-ke-he-thong}
 
-\section{Biên hệ thống và sơ đồ ngữ cảnh}
-\chuaviet
+Từ các yêu cầu ở Chương~\ref{chap:yeu-cau}, chương này xác định các vấn đề thiết kế, chia thiết bị thành các khối, quy định tín hiệu giữa các khối, quyết định phần nào làm bằng phần cứng, phần nào bằng firmware, và mô tả hành vi của thiết bị bằng máy trạng thái.
 
-\section{Kiến trúc tổng thể và các nút đo}
-\chuaviet
+\section{Các vấn đề thiết kế}
+\label{sec:design-issues}
+
+Slide môn học chia các vấn đề thiết kế thành năm nhóm. Bảng~\ref{tab:design-issues} áp năm nhóm này vào đề tài.
+
+\begingroup
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{6.1cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+  \caption{Các vấn đề thiết kế của đề tài}
+  \label{tab:design-issues} \\
+  \toprule
+  Vấn đề & Thể hiện trong đề tài & Hướng giải quyết \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Vấn đề & Thể hiện trong đề tài & Hướng giải quyết \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Ràng buộc & Chi phí linh kiện $\le 600.000$ đồng, PCB $\le 100 \times 100$ mm, tự tiêu thụ $\le 2$ W, linh kiện mua được trong nước. & Dùng module có sẵn (Blue Pill, OLED); mạch bảo vệ dựng từ linh kiện phổ biến như comparator LM393, LM339. \\
+  \addlinespace
+  Chức năng và an toàn & Ngắn mạch có thể làm hỏng dây, tải hoặc nguồn; bản thân thiết bị cũng có thể treo firmware hoặc mất nguồn điều khiển. & Bảo vệ quá dòng nghiêm trọng làm bằng phần cứng; công tắc tải mặc định tắt khi MCU reset hoặc mất nguồn (\req{PR-PWR-02}); mọi lần ngắt đều giữ lỗi chờ người dùng. \\
+  \addlinespace
+  Thời gian thực & Ngắt quá dòng nghiêm trọng trong \qty{100}{\micro\second} (\req{PR-PERF-10}), ngắt theo cấu hình trong 10 ms (\req{PR-PERF-11}), hiển thị mỗi 200 ms (\req{PR-PERF-08}). & \qty{100}{\micro\second} quá ngắn cho firmware nên làm bằng mạch; đường 10 ms chạy ở task ưu tiên cao nhất. \\
+  \addlinespace
+  Xử lý đồng thời & Đo ba kênh mỗi 1 ms, đánh giá, đọc nút, vẽ màn hình và gửi log diễn ra cùng lúc. & Dùng FreeRTOS, mỗi công việc một task có mức ưu tiên riêng. \\
+  \addlinespace
+  Tính phản ứng & Thiết bị chạy liên tục và phải phản ứng với quá dòng, sụt nguồn, thao tác nút bất kỳ lúc nào. & Hành vi mô tả bằng máy trạng thái; sự kiện khẩn dùng ngắt ngoài; watchdog reset MCU khi firmware treo. \\
+\end{longtable}
+\endgroup
+
+\section{Kiến trúc tổng thể}
+\label{sec:kien-truc}
+
+Hình~\ref{fig:so-do-khoi} là sơ đồ khối của thiết bị. Đường công suất (nét đậm) đi từ nguồn qua Input Protection, Current Sensing và Power Switch tới tải. Nguồn nuôi các khối điện tử lấy sau Input Protection và trước Power Switch, nên khi ngắt tải thì MCU vẫn còn nguồn để hiển thị nguyên nhân (\req{PR-PWR-01}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[hinh, doc/.style={nhan, rotate=90, anchor=south}]
+    % Đường công suất (hàng giữa)
+    \node[ngoai, minimum width=1.3cm] (src) at (-0.4,0) {Nguồn\\DC};
+    \node[khoi] (ip) at (2.9,0) {Input\\Protection};
+    \node[khoi] (cs) at (6.4,0) {Current\\Sensing};
+    \node[khoi, minimum width=2.8cm] (sw) at (10.9,0) {Power\\Switch};
+    \node[ngoai, minimum width=1.1cm] (load) at (14.35,0) {Tải};
+    \draw[congsuat] (src) -- (ip);
+    \draw[congsuat] (ip) -- (cs);
+    \draw[congsuat] (cs) -- (sw);
+    \draw[congsuat] (sw) -- (load);
+    % Phía trên: đo lường, MCU, giao diện
+    \node[khoi, minimum width=1.6cm] (vin) at (1.25,2.3) {$V_\mathrm{in}$\\Sensing};
+    \node[khoi, minimum width=1.6cm] (vld) at (12.75,2.3) {$V_\mathrm{load}$\\Sensing};
+    \node[khoi, minimum width=6cm, minimum height=1.2cm, line width=1pt] (mcu) at (8.0,4.6) {MCU};
+    \node[khoi, minimum width=2cm] (btn) at (6.0,6.8) {Buttons};
+    \node[khoi, minimum width=2cm] (disp) at (10.0,6.8) {Display};
+    \node[ngoai, minimum width=2.2cm] (user) at (8.0,8.7) {Người dùng};
+    \node[cham] at (1.25,0) {};
+    \node[cham] at (12.75,0) {};
+    \draw[tin] (1.25,0) -- (vin);
+    \draw[tin] (12.75,0) -- (vld);
+    \draw[tin] (vin.north) |- node[nhan, above, pos=0.75] {$V_\mathrm{in}$} (mcu.west);
+    \draw[tin] (vld.north) |- node[nhan, above, pos=0.75] {$V_\mathrm{load}$} (mcu.east);
+    \draw[tin] (cs.north) -- node[nhan, left, pos=0.45] {$I_\mathrm{load}$} (6.4,4.0);
+    \draw[tin] (10.7,4.0) -- node[nhan, right, pos=0.8] {ENABLE} (10.7,0.5);
+    \draw[tin] (btn) -- (btn |- mcu.north);
+    \draw[tin] (disp |- mcu.north) -- (disp);
+    \draw[tin] (user.west) -| node[nhan, left, pos=0.75] {nhấn nút} (btn.north);
+    \draw[tin] (disp.north) |- node[nhan, right, pos=0.25] {xem} (user.east);
+    % Phía dưới: nguồn nội bộ và bảo vệ phần cứng
+    \node[khoi, minimum width=2.6cm] (icps) at (4.6,-2.2) {Internal Control\\Power Supply};
+    \node[khoi, minimum width=1.4cm] (ocp) at (9.95,-2.2) {HW\\OCP};
+    \node[khoi, minimum height=1.2cm] (sup) at (10.35,-4.0) {Power\\Supervisor};
+    \node[cham] at (4.6,0) {};
+    \draw[line width=1.6pt] (4.6,0) -- (icps.north);
+    \draw[tin] (ocp.north) -- node[nhan, right] {SHUTDOWN} (9.95,-0.5);
+    \draw[tin] (sup.east) -- (12.15,-4.0) -- node[nhan, left, pos=0.3] {PG} (12.15,-0.5);
+    \draw[tin] (cs.south) |- (9.95,-3.05) -- (ocp.south);
+    \node[nhan, above] at (7.05,-3.05) {$I_\mathrm{load}$};
+    \draw[tin] (icps.south) |- node[nhan, above, pos=0.7] {5 V} (sup.west);
+    \draw[tin] (ip.south) |- node[nhan, below, pos=0.7] {$V_\mathrm{in}$ sau chống ngược} (sup.west |- 0,-4.35);
+    % Tín hiệu giữa MCU và khối bảo vệ phần cứng (mỗi tín hiệu một chiều)
+    \draw[tin] (ocp.west |- 0,-1.95) -| (8.75,4.0);
+    \draw[tin] (8.25,4.0) |- (ocp.west |- 0,-2.45);
+    \draw[tin] (sup.west |- 0,-3.65) -| (7.75,4.0);
+    \node[doc] at (8.75,2.3) {OC\_FAULT};
+    \node[doc] at (8.25,2.3) {CLEAR};
+    \node[doc] at (7.75,2.3) {PG\_MCU};
+    \draw[ranhgioi] (9.1,-1.45) rectangle (12.45,-4.85);
+    \node[nhan, anchor=north west] at (9.1,-4.85) {Bảo vệ phần cứng};
+    % Ranh giới thiết kế
+    \draw[dashed] (0.3,-5.6) rectangle (13.7,7.6);
+    \node[nhan, anchor=north east] at (13.7,-5.6) {Phạm vi thiết kế};
+  \end{tikzpicture}
+  \caption{Sơ đồ khối của thiết bị. Nét đậm: đường công suất; nét mảnh: tín hiệu. Phía dưới đường công suất là các khối hoạt động không cần MCU. PG: \net{POWER_GOOD}. Nguồn nuôi từ Internal Control Power Supply tới các khối không vẽ. Tên đầy đủ của các tín hiệu ở Bảng~\ref{tab:giao-tiep}}
+  \label{fig:so-do-khoi}
+\end{figure}
+
+Thiết bị đo \Vin{} tại đầu nối nguồn vào, \Vload{} tại đầu nối tải ra, và \Iload{} trên nhánh tải. Vì \Iload{} đo sau điểm chia nguồn nội bộ nên không gồm dòng tự tiêu thụ của thiết bị (\req{FR-05}). Điện áp sau Input Protection gọi là \Vprot. Sụt áp $\Vdrop = \Vin - \Vload$ chỉ có ý nghĩa khi đầu ra đang bật.
 
 \section{Chức năng các khối}
-\chuaviet
+\label{sec:chuc-nang-khoi}
+
+\begingroup
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.0cm}>{\raggedright\arraybackslash}p{4.5cm}@{}}
+  \caption{Chức năng các khối}
+  \label{tab:chuc-nang-khoi} \\
+  \toprule
+  Khối & Chức năng & Yêu cầu chính \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Khối & Chức năng & Yêu cầu chính \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Input Protection & Chặn ngược cực, hạn chế xung, ngắt nguồn chung khi quá áp kéo dài (khoảng 16 V), cầu chì cô lập dòng sự cố lớn. & \req{PR-PERF-01} \\
+  \addlinespace
+  Internal Control Power Supply & Tạo rail 5 V và 3,3 V nuôi MCU, mạch đo, mạch bảo vệ và màn hình, kể cả khi \Vin{} chỉ còn 5 V. & \req{PR-PWR-01}, \req{PR-PWR-04} \\
+  \addlinespace
+  Current Sensing & Đo dòng nhánh tải, cấp một tín hiệu analog cho cả ADC của MCU và HW\_OCP. & \req{PR-PERF-06} \\
+  \addlinespace
+  Voltage Sensing & Hai kênh đo \Vin{} và \Vload; kênh \Vin{} có bảo vệ đầu vào riêng. & \req{PR-PERF-04}, 05, 07 \\
+  \addlinespace
+  HW\_OCP & So dòng với ngưỡng cố định; khi vượt thì giữ lỗi, ra lệnh ngắt Power Switch và báo MCU; chỉ xóa lỗi khi MCU yêu cầu. & \req{PR-PERF-09}, \req{PR-PERF-10} \\
+  \addlinespace
+  Power Switch & Đóng/ngắt dây dương của tải; chỉ đóng khi MCU cho phép, HW\_OCP không yêu cầu ngắt và nguồn hợp lệ; khi tắt chặn dòng cả hai chiều. & \req{PR-PWR-02}, \req{PR-PERF-12} \\
+  \addlinespace
+  Power Supervisor & Theo dõi nguồn của đường bảo vệ; nguồn không hợp lệ thì cắt tải trực tiếp và báo MCU. & \req{PR-PWR-02} \\
+  \addlinespace
+  MCU & Đo, đánh giá theo cấu hình, quản lý trạng thái và phục hồi, điều khiển màn hình. & \req{FR-01}--\req{FR-11}, \req{PR-PERF-11} \\
+  \addlinespace
+  Buttons, Display & Nhận lệnh của người dùng; hiển thị giá trị đo, trạng thái, cảnh báo và nguyên nhân ngắt. & \req{FR-06}, \req{PR-PERF-08} \\
+\end{longtable}
+\endgroup
 
 \section{Giao tiếp giữa các khối}
-\chuaviet
+\label{sec:giao-tiep}
 
-\section{Tình huống bất thường và phân chia trách nhiệm bảo vệ}
-\chuaviet
+Bảng~\ref{tab:giao-tiep} là các tín hiệu chính giữa các khối. Tín hiệu số dùng mức 3,3 V. Mọi tín hiệu tới Power Switch được thiết kế sao cho khi mất nguồn hoặc MCU reset thì kết quả là tắt tải.
+
+\begingroup
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{7.1cm}@{}}
+  \caption{Tín hiệu giữa các khối}
+  \label{tab:giao-tiep} \\
+  \toprule
+  Tín hiệu & Từ $\rightarrow$ đến & Ý nghĩa \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Tín hiệu & Từ $\rightarrow$ đến & Ý nghĩa \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \net{V_IN_INFORMATION}, \net{V_LOAD_INFORMATION} & Voltage Sensing $\rightarrow$ MCU & Điện áp tại hai nút đo, chia xuống miền ADC (0--20 V thành 0--2,63 V) \\
+  \net{CURRENT_INFORMATION} & Current Sensing $\rightarrow$ MCU, HW\_OCP & Dòng tải, 0,6 V/A \\
+  \net{SHUTDOWN_REQUEST} & HW\_OCP $\rightarrow$ Power Switch & Lệnh ngắt bắt buộc, ưu tiên hơn MCU \\
+  \net{OVERCURRENT_FAULT_STATUS} & HW\_OCP $\rightarrow$ MCU & Đang giữ lỗi quá dòng \\
+  \net{CLEAR_FAULT_REQUEST} & MCU $\rightarrow$ HW\_OCP & Yêu cầu xóa lỗi khi phục hồi \\
+  \net{MCU_ENABLE} & MCU $\rightarrow$ Power Switch & MCU cho phép đóng tải; mặc định LOW \\
+  \net{POWER_GOOD}, \net{POWER_GOOD_MCU} & Power Supervisor $\rightarrow$ Power Switch, MCU & LOW khi nguồn của đường bảo vệ không hợp lệ \\
+  Nút nhấn, I\textsuperscript{2}C & Buttons $\rightarrow$ MCU $\rightarrow$ Display & Lệnh người dùng; thông tin hiển thị \\
+\end{longtable}
+\endgroup
+
+Power Switch chỉ đóng khi cả ba điều kiện cùng đạt:
+\begin{equation}
+  \text{đóng tải} = \net{MCU_ENABLE} \wedge \overline{\net{SHUTDOWN_REQUEST}} \wedge \net{POWER_GOOD}.
+  \label{eq:phan-xu}
+\end{equation}
+Như vậy phần cứng luôn ngắt được tải bất kể MCU đang yêu cầu gì; MCU chỉ có quyền cho phép đóng.
+
+Ngân sách \qty{100}{\micro\second} của đường bảo vệ nhanh được chia cho ba khâu nối tiếp (Bảng~\ref{tab:ngan-sach-tre}) để có cơ sở thiết kế từng khâu.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Ngân sách thời gian của đường bảo vệ nhanh}
+  \label{tab:ngan-sach-tre}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Khâu & Tính từ $\rightarrow$ đến & Tối đa \\
+    \midrule
+    Current Sensing & dòng vượt ngưỡng $\rightarrow$ tín hiệu tới HW\_OCP & \qty{20}{\micro\second} \\
+    HW\_OCP & $\rightarrow$ \net{SHUTDOWN_REQUEST} tới Power Switch & \qty{70}{\micro\second} \\
+    Power Switch & $\rightarrow$ ngắt dòng tải & \qty{10}{\micro\second} \\
+    \midrule
+    Toàn đường & & \qty{100}{\micro\second} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Phân chia phần cứng, phần mềm và giao diện}
+\label{sec:phan-chia}
+
+Nhóm dùng hai tiêu chí. Chức năng phải phản ứng nhanh hơn khả năng của firmware, hoặc phải còn hoạt động khi firmware hỏng, thì làm bằng phần cứng. Chức năng cần cấu hình, cần đếm thời gian theo nhiều điều kiện, hoặc giao tiếp với người dùng thì làm bằng firmware. Phần giao diện gồm mạch ghép nối (chia áp, khuếch đại, điện trở kéo) và driver ngoại vi của MCU (ADC, GPIO, ngắt ngoài, I\textsuperscript{2}C, UART). Bảng~\ref{tab:phan-chia} là kết quả.
+
+\begingroup
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.3cm}@{}}
+  \caption{Phân chia chức năng giữa phần cứng và firmware}
+  \label{tab:phan-chia} \\
+  \toprule
+  Chức năng & Thực hiện bởi & Lý do \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Chức năng & Thực hiện bởi & Lý do \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Chống ngược cực, hạn chế xung, ngắt quá áp & Phần cứng & Phải hoạt động cả khi MCU chưa chạy hoặc đã hỏng. \\
+  \addlinespace
+  Ngắt quá dòng nghiêm trọng & Phần cứng & Hạn \qty{100}{\micro\second} ngắn hơn một chu kỳ đo của firmware (1 ms). \\
+  \addlinespace
+  Giữ lỗi quá dòng & Phần cứng, firmware & Mạch chốt giữ lỗi qua MCU reset; firmware ghi thêm vào Flash để giữ qua mất nguồn. \\
+  \addlinespace
+  Cắt tải khi nguồn không hợp lệ & Phần cứng, firmware & Power Supervisor cắt tải ngay; firmware giữ tải tắt sau khi nguồn hồi. \\
+  \addlinespace
+  Mặc định tắt khi reset & Phần cứng & Điện trở kéo xuống, vì lúc đó firmware chưa chạy. \\
+  \addlinespace
+  Đánh giá ngưỡng và thời gian theo cấu hình & Firmware & Nhiều ngưỡng, ba bộ đếm, ba profile, người dùng đổi được; hạn 10 ms đủ cho firmware. \\
+  \addlinespace
+  Cấu hình, trạng thái, phục hồi, nút, hiển thị & Firmware & Logic nhiều nhánh, phụ thuộc lệnh người dùng. \\
+  \addlinespace
+  Phát hiện firmware treo & Phần cứng (watchdog) & Reset MCU, đầu ra về tắt. \\
+\end{longtable}
+\endgroup
+
+Nhờ cách chia này, mọi đường dẫn tới việc MCU reset hay mất nguồn đều kết thúc ở trạng thái tải tắt.
 
 \section{Trạng thái và hành vi hệ thống}
-\chuaviet
+\label{sec:trang-thai}
 
+Hành vi của thiết bị được mô tả bằng sáu trạng thái (Hình~\ref{fig:trang-thai}, Bảng~\ref{tab:trang-thai}). Đầu ra chỉ bật ở RUNNING và WARNING. Reset ở bất kỳ trạng thái nào cũng đưa về INITIALIZING với đầu ra tắt.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[hinh,
+      tt/.style={draw, rounded corners=3pt, minimum width=2.8cm, minimum height=1cm, align=center, fill=white},
+      mt/.style={->},
+    ]
+    \node[tt] (init) at (0,0) {INITIALIZING\\đầu ra OFF};
+    \node[tt] (ready) at (0,-2.6) {READY\\đầu ra OFF};
+    \node[tt] (run) at (0,-5.2) {RUNNING\\đầu ra ON};
+    \node[tt] (warn) at (0,-7.8) {WARNING\\đầu ra ON};
+    \node[tt] (fault) at (6.8,-5.2) {FAULT\\đầu ra OFF};
+    \node[tt] (rec) at (6.8,-1.3) {RECOVERING\\đầu ra OFF};
+    \fill (0,1.4) circle (3pt);
+    \draw[mt] (0,1.4) -- (init) node[nhan, pos=0.5, right] {cấp nguồn, reset};
+    \draw[mt] (init) -- (ready) node[nhan, pos=0.5, left] {kiểm tra\\khởi động đạt};
+    \draw[mt] ([xshift=-5mm]ready.south) -- ([xshift=-5mm]run.north) node[nhan, pos=0.5, left] {lệnh ON};
+    \draw[mt] ([xshift=5mm]run.north) -- ([xshift=5mm]ready.south) node[nhan, pos=0.5, right] {lệnh OFF};
+    \draw[mt] ([xshift=-5mm]run.south) -- ([xshift=-5mm]warn.north) node[nhan, pos=0.5, left] {có cảnh báo};
+    \draw[mt] ([xshift=5mm]warn.north) -- ([xshift=5mm]run.south) node[nhan, pos=0.5, right] {hết mọi\\cảnh báo};
+    \draw[mt] (warn.west) -- (-2.9,-7.8) -- node[nhan, left] {lệnh\\OFF} (-2.9,-2.6) -- (ready.west);
+    % Vào FAULT
+    \draw (ready.east) -- (4.0,-2.6) -- node[nhan, right] {phát hiện lỗi} (4.0,-5.2);
+    \draw (warn.east) -- (4.0,-7.8) -- node[nhan, right] {đạt điều kiện ngắt\\hoặc phát hiện lỗi} (4.0,-5.2);
+    \draw (run.east) -- node[nhan, above] {lỗi phải ngắt} (4.0,-5.2);
+    \draw[mt] (4.0,-5.2) -- (fault.west);
+    \node[cham] at (4.0,-5.2) {};
+    \draw[mt] (init.east) -- (9.4,0) -- (9.4,-5.2) -- (fault.east);
+    \node[nhan, right] at (9.4,-2.6) {kiểm tra\\khởi động\\không đạt};
+    % Phục hồi
+    \draw[mt] ([xshift=-5mm]fault.north) -- ([xshift=-5mm]rec.south) node[nhan, pos=0.5, left] {yêu cầu\\phục hồi};
+    \draw[mt] ([xshift=5mm]rec.south) -- ([xshift=5mm]fault.north) node[nhan, pos=0.5, right] {phục hồi\\không đạt};
+    \draw[mt] (rec.west) -- node[nhan, above] {phục hồi đạt, đã xóa lỗi} (0.6,-1.3) -- (0.6,-2.1);
+  \end{tikzpicture}
+  \caption{Máy trạng thái của thiết bị. MCU reset từ mọi trạng thái đưa về INITIALIZING (không vẽ)}
+  \label{fig:trang-thai}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Các trạng thái vận hành}
+  \label{tab:trang-thai}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lcX@{}}
+    \toprule
+    Trạng thái & Đầu ra & Ý nghĩa \\
+    \midrule
+    INITIALIZING & OFF & Khởi tạo và kiểm tra khởi động sau cấp nguồn hoặc reset \\
+    READY & OFF & Mọi điều kiện cho phép bật đang đạt, không có lỗi đang giữ; chờ lệnh ON \\
+    RUNNING & ON & Cấp điện cho tải, giám sát bình thường \\
+    WARNING & ON & Còn ít nhất một cảnh báo nhưng chưa có điều kiện phải ngắt \\
+    FAULT & OFF & Giữ lỗi và nguyên nhân, chờ người dùng yêu cầu phục hồi \\
+    RECOVERING & OFF & Kiểm tra điều kiện phục hồi và xóa lỗi \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Khởi động} Firmware nạp cấu hình mặc định, chờ dữ liệu đo hợp lệ và nguồn ổn định, kiểm tra không có lỗi đang giữ rồi mới vào READY; quá 2 s chưa đạt thì vào FAULT. Lỗi quá dòng phần cứng không tự xóa khi khởi động: nếu Flash còn bản ghi lỗi thì thiết bị vào FAULT. Vào READY không tự bật tải.
+
+\paragraph{Cảnh báo và ngắt} Khi đầu ra bật, firmware đánh giá \Vin, \Iload{} và \Vdrop{} theo các miền ở Mục~\ref{sec:fr}. Thấp áp, quá áp và dòng cao mỗi loại có bộ đếm thời gian riêng. Đạt ngưỡng ngắt thì ngắt ngay. Mọi lần ngắt đều vào FAULT và ghi nguyên nhân. Riêng \Vdrop{} không được đánh giá trong 20 ms đầu sau lệnh ON, vì lúc đó \Vload{} còn đang tăng nên \Vdrop{} lớn giả. Đây là ngoại lệ so với \req{PR-PERF-11}: lỗi sụt áp có sẵn lúc bật được phát hiện sau khoảng 20 ms thay vì 10 ms; ngắn mạch lúc bật vẫn được HW\_OCP và firmware xử lý bình thường.
+
+\paragraph{Phục hồi và đổi cấu hình} Thiết bị không tự bật lại. Khi người dùng yêu cầu, thiết bị kiểm tra lại các điều kiện; với lỗi quá dòng phần cứng thì xóa mạch chốt và đọc lại để xác nhận. Đạt thì về READY với đầu ra vẫn tắt, không đạt thì về FAULT và báo lý do. Cấu hình chỉ được đổi ở READY hoặc FAULT, tức khi đầu ra đang tắt (\req{FR-01}).

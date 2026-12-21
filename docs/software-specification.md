@@ -1,6 +1,6 @@
 # Đặc tả phần mềm sơ bộ
 
-> Bản v0.2, ngày 2026-12-09. Tài liệu cụ thể hóa hành vi đã thống nhất thành yêu cầu firmware, chỉ tiêu và cơ chế xử lý. Bản v0.2 ghi lại các giá trị và lựa chọn đã chốt khi triển khai firmware tại `firmware/` (đánh dấu "Đã chốt khi triển khai"); các mục còn mở được theo dõi tại mục 11. Các giá trị chốt là lựa chọn thiết kế, vẫn cần kiểm chứng trên board.
+> Bản v0.2, ngày 2026-12-09, cập nhật 2026-12-15. Tài liệu cụ thể hóa hành vi đã thống nhất thành yêu cầu firmware, chỉ tiêu và cơ chế xử lý. Bản v0.2 ghi lại các giá trị và lựa chọn đã chốt khi triển khai firmware tại `firmware/` (đánh dấu "Đã chốt khi triển khai"); các mục còn mở được theo dõi tại mục 11. Các giá trị chốt là lựa chọn thiết kế, vẫn cần kiểm chứng trên board.
 
 ## 1. Phạm vi và ràng buộc chung
 
@@ -71,10 +71,10 @@ Hành vi đã được nhóm xác nhận là khi dữ liệu giám sát bắt bu
 | --- | --- |
 | Thu thập | TIM3 1 kHz kích ADC1 quét 4 kênh (V_in, V_load, I_load, VREFINT), DMA chuyển kết quả; thời gian lấy mẫu 239,5 chu kỳ ở 12 MHz, một lượt quét khoảng 84 µs nên lệch thời điểm V_in/V_load nhỏ hơn 0,1 ms |
 | Quy đổi | V_in, V_load: hệ số chia ×7,6 (3,3 kΩ + 3,3 kΩ / 1 kΩ); I_load: 0,6 V/A (shunt 10 mΩ × INA180A3 100 V/V × 0,6). Rail 3,3 V được bù bằng VREFINT đo trong cùng lượt quét; chỉ dùng số nguyên mV/mA |
-| Hiệu chuẩn | Bắt buộc theo từng board (sai số điện trở và VREFINT 1,16–1,26 V lớn hơn ngân sách đo): VREFINT, rồi hệ số/offset từng kênh. Offset dòng xác định từ hai điểm dòng dương, không lấy tại 0 A vì ngõ ra INA180 bị kẹp ở 0 V |
+| Hiệu chuẩn | Bắt buộc theo từng board (sai số điện trở và VREFINT 1,16–1,26 V lớn hơn ngân sách đo): VREFINT, rồi hệ số/offset từng kênh. Offset dòng xác định từ hai điểm dòng dương, không lấy tại 0 A vì ngõ ra INA180 bị kẹp ở 0 V. Giá trị của từng board nằm trong bảng tại `firmware/src/platform/board_cal.c`, chọn theo mã định danh (UID) của MCU; board chưa có trong bảng dùng giá trị datasheet và log báo `cal: DEFAULT`. Script `verification/calibration/calibrate.py` đọc log UART, hỏi số trên đồng hồ rồi tạo sẵn dòng cho bảng; cách tính tay ghi ngay trên bảng |
 | Lọc bảo vệ | Trung bình trượt 4 mẫu (4 ms) |
-| Dữ liệu không hợp lệ | Không có lượt quét mới trong 10 ms, VDD tính từ VREFINT ngoài 2,8–3,6 V, hoặc bộ trung bình chưa đủ 4 mẫu. Khi đó khởi động lại bộ trung bình để không trộn giá trị cũ/mới |
-| Xác nhận mất hiệu lực | Hai lượt đánh giá liên tiếp không hợp lệ khi ON thì OFF/FAULT (lỗi dữ liệu); khi OFF chỉ ngăn ON. Phục hồi yêu cầu dữ liệu hợp lệ trở lại |
+| Dữ liệu không hợp lệ | Không có lượt quét mới trong 10 ms, VDD tính từ VREFINT ngoài 2,8–3,6 V, hoặc bộ trung bình chưa đủ 4 mẫu. Một lượt quét có VDD sai chỉ bị loại bỏ, bộ trung bình được giữ; hai lượt liên tiếp như vậy hoặc không có lượt quét mới thì khởi động lại bộ trung bình để không trộn giá trị cũ/mới |
+| Xác nhận mất hiệu lực | Hai lượt đánh giá liên tiếp không hợp lệ khi ON thì OFF/FAULT (lỗi dữ liệu); khi OFF chỉ ngăn ON. Một lượt đơn lẻ khi ON không tạo FAULT: giữ cảnh báo, các bộ đếm thời gian vẫn chạy để giới hạn 1 s của dòng cao không bị kéo dài. Phục hồi yêu cầu dữ liệu hợp lệ trở lại |
 
 Kiểm chứng dự kiến gồm đưa dữ liệu chuẩn tại các điểm trong miền đo, thử biên quy đổi, dữ liệu thiếu/quá hạn, sai lệch thời điểm hai kênh điện áp và đo chu kỳ cập nhật khi UI/chẩn đoán cùng hoạt động.
 
@@ -243,7 +243,7 @@ Các tín hiệu dùng logic 3,3 V theo HW Spec. SHUTDOWN_REQUEST là đường 
 
 Phần cứng đã cắt tải ngay khi `POWER_GOOD` LOW. Firmware chịu phần **giữ OFF**: ở ngắt cạnh xuống của `POWER_GOOD_MCU`, đưa MCU_ENABLE LOW trong ISR, ghi nguyên nhân "sự cố nguồn", vào FAULT và bỏ mọi yêu cầu ON cũ. Có thể dùng ADC V_IN để phân biệt quá áp với thấp áp khi hiển thị. Cờ pending EXTI bắt được cả xung ngắn. Sau khi `POWER_GOOD` lên lại, Q9 có thể bắt đầu dẫn sau chỉ khoảng 0,14–0,31 ms (HW Spec mục 5.11), nên ISR phải hạ MCU_ENABLE ngay trong ngắt; cần có watchdog. Phục hồi từ sự cố nguồn theo mục 6.3, yêu cầu `POWER_GOOD_MCU` HIGH. Sự cố nguồn không tác động tới latch HW_OCP: lỗi quá dòng đang giữ vẫn giữ.
 
-Khi nhận trạng thái HW_OCP có lỗi (ngắt cạnh lên PB12), firmware yêu cầu MCU_ENABLE LOW, **ghi ngay bản ghi "HW_OCP đang giữ" vào Flash**, ghi nhận nguyên nhân quá dòng phần cứng và giữ FAULT.
+Khi nhận trạng thái HW_OCP có lỗi (ngắt cạnh lên PB12), firmware yêu cầu MCU_ENABLE LOW, **ghi ngay bản ghi "HW_OCP đang giữ" vào Flash**, ghi nhận nguyên nhân quá dòng phần cứng và giữ FAULT. Cạnh lên mà PB12 đã về LOW khi đọc lại (nhiễu) vẫn tạo OFF/FAULT nhưng không ghi Flash, để không thành lỗi tồn tại qua mất nguồn.
 
 **Bản ghi lỗi HW_OCP trong Flash:**
 
@@ -277,8 +277,10 @@ Nhóm đã xác nhận khi nút ON/phục hồi đang bị giữ lúc cấp ngu�
 | Mọi màn hình | Nhấn ON/OFF | Đầu ra đang ON → lệnh OFF; đang OFF → lệnh ON. Người dùng luôn tắt được tải, kể cả trong menu |
 | Vận hành | Nhấn ngắn MENU/OK | Mở menu cấu hình |
 | Vận hành | Giữ MENU/OK 1 s | Lệnh phục hồi, một lần cho mỗi lần giữ; chỉ có tác dụng trong FAULT |
-| Menu | UP/DOWN, OK | Chọn mục; OK để chỉnh mục, áp dụng (Apply) hoặc hủy (Cancel) bản đề nghị |
+| Menu | UP/DOWN, OK | Chọn mục; OK để chỉnh mục, áp dụng (Apply) hoặc thoát (Exit) |
+| Menu, chỉnh giá trị | Giữ MENU/OK 1 s | Về màn hình vận hành như Exit, bỏ bản đề nghị chưa áp dụng; không gửi lệnh phục hồi |
 | Chỉnh giá trị | UP/DOWN, OK | Đổi giá trị theo bước tại mục 4.1, giữ nút thì lặp; OK quay lại chọn mục |
+| Menu, chỉnh giá trị | Hệ thống vào FAULT | Tự về màn hình vận hành để hiện nguyên nhân, bỏ bản đề nghị chưa áp dụng; có thể mở lại menu trong FAULT |
 
 Chống dội bằng phần mềm: đọc nút mỗi 5 ms, nhận khi 4 mẫu liên tiếp ổn định (20 ms). Nhấn dài 1 s. Chỉ UP/DOWN có lặp khi giữ: bắt đầu sau 500 ms, mỗi 100 ms một bước. Nút đang giữ lúc khởi động bị khóa tới khi nhả.
 
@@ -293,9 +295,9 @@ Chống dội bằng phần mềm: đọc nút mỗi 5 ms, nhận khi 4 mẫu li
 
 Chu kỳ cập nhật ≤200 ms áp dụng trong vận hành, kể cả khi ở menu cấu hình. Lỗi/nguyên nhân mới được đưa vào lần cập nhật tiếp theo trong giới hạn này khi giao diện còn hoạt động. Có thể chia nhiều màn hình để đọc được đầy đủ thông tin.
 
-Đã chốt khi triển khai: OLED SSD1315 128×64 qua I²C, hiển thị dạng chữ 8 dòng × 21 ký tự, làm mới mỗi 100 ms. Kết quả của lệnh gần nhất (ON, OFF, phục hồi, áp dụng cấu hình kèm lý do từ chối) hiện ở dòng cuối trong 3 s. Dữ liệu không hợp lệ hiển thị dạng "--" thay vì số đo cũ.
+Đã chốt khi triển khai: OLED SSD1315 128×64 qua I²C, hiển thị dạng chữ 8 dòng × 21 ký tự, làm mới mỗi 100 ms. Kết quả của lệnh gần nhất (ON, OFF, phục hồi, áp dụng cấu hình kèm lý do từ chối) hiện ở dòng cuối trong 3 s. Dữ liệu không hợp lệ hiển thị dạng "--" thay vì số đo cũ. Khi ở menu, dòng cuối hiện trạng thái hệ thống kèm cảnh báo hoặc nguyên nhân lỗi (hoặc kết quả lệnh trong 3 s); số đo xem ở màn hình vận hành.
 
-Cơ chế sơ bộ là UI sử dụng bản thông tin được công bố từ nhóm đo/trạng thái và gửi lệnh tới đầu mối xử lý. Việc nhập tham số, vẽ màn hình hoặc chờ thiết bị giao tiếp phải được tổ chức để đáp ứng timing bảo vệ. Đã chốt khi triển khai: lỗi Display hoặc UART không phải fault ngăn cấp điện. Màn hình lỗi giao tiếp thì ghi log và thử khởi tạo lại mỗi 1 s; log UART đầy thì bỏ nguyên dòng và báo số dòng đã mất khi kênh rảnh. Bảo vệ không phụ thuộc hai kênh này.
+Cơ chế sơ bộ là UI sử dụng bản thông tin được công bố từ nhóm đo/trạng thái và gửi lệnh tới đầu mối xử lý. Việc nhập tham số, vẽ màn hình hoặc chờ thiết bị giao tiếp phải được tổ chức để đáp ứng timing bảo vệ. Đã chốt khi triển khai: lỗi Display hoặc UART không phải fault ngăn cấp điện. Màn hình lỗi giao tiếp thì ghi log và thử khởi tạo lại mỗi 1 s, mỗi lần đều giải phóng bus (9 xung SCL) và reset ngoại vi I²C trước; log UART đầy thì bỏ nguyên dòng và báo số dòng đã mất khi kênh rảnh. Bảo vệ không phụ thuộc hai kênh này.
 
 Kiểm chứng bằng dội/giữ nút, nút bị giữ lúc reset, hủy/xác nhận cấu hình, thay đổi trạng thái trong menu và đo chu kỳ hiển thị khi xử lý bảo vệ đồng thời.
 
@@ -328,11 +330,11 @@ Cơ chế là tách công việc phản ứng bảo vệ khỏi công việc UI/
 
 Ước lượng ngắt phần mềm theo mức: chờ mẫu kế ≤1 ms + trung bình 4 mẫu đạt ngưỡng ≤4 ms + xác nhận 2 lượt +1 ms + xử lý và GPIO ≪0,1 ms ≈ 6 ms, còn khoảng 4 ms cho Sensing và Power Switch trong ngân sách 10 ms. Đây là ước lượng; phải đo toàn đường tại Test Spec TS-IN-04. Stack được ước lượng tĩnh bằng phân tích call graph của trình biên dịch (không có đệ quy) và phải đối chiếu high-water mark trên board.
 
-Watchdog: IWDG với thời hạn 0,67–1,33 s (dao động LSI 30–60 kHz), thiết kế theo trường hợp xấu nhất 0,67 s. Task wdog chỉ làm mới khi core, ui, disp và heartbeat đều đã báo sống trong chu kỳ, nên treo một task, đói CPU hoặc ngắt bị che đều dẫn tới reset. Chính sách lỗi không phục hồi được (assert, tràn stack, hết heap, HardFault, lỗi khởi tạo HAL): đưa đầu ra OFF rồi để IWDG reset; sau reset chạy lại Startup Checks và ghi lý do reset để chẩn đoán. Mất xung HSE (CSS) tạo FAULT riêng, chỉ thoát bằng reset.
+Watchdog: IWDG với thời hạn 0,67–1,33 s (dao động LSI 30–60 kHz), thiết kế theo trường hợp xấu nhất 0,67 s. Task wdog chỉ làm mới khi core, ui, disp và heartbeat đều đã báo sống trong chu kỳ, nên treo một task, đói CPU hoặc ngắt bị che đều dẫn tới reset. Chính sách lỗi không phục hồi được (assert, tràn stack, hết heap, HardFault, lỗi khởi tạo HAL): đưa đầu ra OFF rồi để IWDG reset; sau reset chạy lại Startup Checks và ghi lý do reset để chẩn đoán. Mất xung HSE (CSS) xử lý như lỗi không phục hồi được, không qua trạng thái FAULT: NMI đưa đầu ra OFF rồi IWDG reset. Nếu thạch anh vẫn hỏng, MCU lặp lại reset với đầu ra OFF; khi đó OLED có thể còn giữ hình cũ vì không được vẽ lại.
 
 ## 10. Chẩn đoán và kiểm chứng dự kiến
 
-UART phục vụ debug/kiểm thử/logging theo Design Spec, chỉ để quan sát; không có lệnh điều khiển ON hoặc clear qua UART. Đã chốt khi triển khai: USART1, chỉ chiều truyền trên PA9, 115200 8N1, dòng văn bản; log chuyển trạng thái, kết quả lệnh, nguyên nhân lỗi, lý do reset và lỗi Display. Quá tải kênh log không được làm mất xử lý bảo vệ hoặc trì hoãn ngắt.
+UART phục vụ debug/kiểm thử/logging theo Design Spec, chỉ để quan sát; không có lệnh điều khiển ON hoặc clear qua UART. Đã chốt khi triển khai: USART1, chỉ chiều truyền trên PA9, 115200 8N1, dòng văn bản; log chuyển trạng thái, kết quả lệnh, nguyên nhân lỗi, lý do reset, lỗi Display, bộ hiệu chuẩn đang dùng và số đo mỗi giây (V_in, V_load, I_load, VDD). Quá tải kênh log không được làm mất xử lý bảo vệ hoặc trì hoãn ngắt.
 
 Thông tin chẩn đoán nên cho phép đối chiếu thời điểm dữ liệu, trạng thái, cấu hình đang áp dụng, warning và các nguyên nhân fault mà MCU quan sát được. Lưu lỗi trong phiên vận hành phục vụ FR-10; lưu bền vững qua reset/mất nguồn không thuộc yêu cầu hiện tại, trừ bản ghi HW_OCP trong Flash tại mục 7. Bản ghi đó là cơ chế bù cho việc latch phần cứng có thể mất trạng thái khi mất nguồn, không phải nhật ký sự cố.
 

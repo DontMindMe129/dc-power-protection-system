@@ -84,3 +84,25 @@ bool mavg_full(const mavg_t *f)
 {
     return f->count >= MAVG_N;
 }
+
+void measure_filter_step(measure_filter_t *f, const measure_cal_t *cal,
+                         const adc_raw_t *raw, measurement_t *out)
+{
+    *out = (measurement_t){0};
+    if (raw != NULL) {
+        measure_convert(cal, raw, out);
+    }
+
+    if (!out->valid) {
+        if (raw == NULL || f->last_bad) {
+            *f = (measure_filter_t){0};
+        }
+        f->last_bad = true;
+        return;
+    }
+    f->last_bad = false;
+    out->vin_mv   = mavg_push(&f->vin, out->vin_mv);
+    out->vload_mv = mavg_push(&f->vload, out->vload_mv);
+    out->iload_ma = mavg_push(&f->iload, out->iload_ma);
+    out->valid    = mavg_full(&f->vin);
+}

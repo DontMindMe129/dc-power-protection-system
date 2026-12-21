@@ -32,7 +32,7 @@
 #define MON_HYST_I_MA         20
 #define MON_HYST_VDROP_MV     20
 /*
- * V_drop is not evaluated during the first ms after turn-on: V_load needs
+ * V_drop is not evaluated during the first 20 ms after turn-on: V_load needs
  * time to rise through the switch and the load capacitance, and V_drop would
  * otherwise read as the full V_in. Design choice for SW Spec 11 "loc / xu ly
  * nhieu"; to be verified on the board.
@@ -47,6 +47,7 @@ typedef struct {
 typedef struct {
     band_t   uv, ov, ih;
     bool     vdrop_warn;
+    uint32_t warn;         /* warnings of the last valid evaluation */
     uint8_t  cnt_uv, cnt_ov, cnt_i, cnt_vdrop, cnt_data;
     uint32_t on_ms;        /* time since the output was turned ON */
 } monitor_t;

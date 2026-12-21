@@ -9,6 +9,7 @@
 #include "state_machine.h"
 
 #include "adc_sampler.h"
+#include "board_cal.h"
 #include "fault_io.h"
 #include "fault_log_flash.h"
 #include "power_ctrl.h"
@@ -30,7 +31,7 @@ static bool                s_cfg_pending;
 
 typedef struct {
     measure_cal_t       cal;
-    mavg_t              f_vin, f_vload, f_iload;
+    measure_filter_t    filter;
     protection_config_t cfg;        /* written by core under a critical section */
     bool                cfg_valid;
     cfg_result_t        cfg_result;
@@ -42,29 +43,6 @@ typedef struct {
 static core_t s_core;   /* file scope: core_get_config() reads cfg */
 
 /* ---- per-cycle steps ---- */
-
-/* Raw scan -> filtered measurement. valid only with a full average. */
-static void filter(core_t *c, const adc_raw_t *raw, bool fresh, measurement_t *out)
-{
-    measurement_t m = {0};
-    if (fresh)
-        measure_convert(&c->cal, raw, &m);
-
-    if (!fresh || !m.valid) {
-        /* No usable scan: restart the averages so stale values never mix
-         * with new ones. */
-        mavg_reset(&c->f_vin);
-        mavg_reset(&c->f_vload);
-        mavg_reset(&c->f_iload);
-        m.valid = false;
-    } else {
-        m.vin_mv   = mavg_push(&c->f_vin, m.vin_mv);
-        m.vload_mv = mavg_push(&c->f_vload, m.vload_mv);
-        m.iload_ma = mavg_push(&c->f_iload, m.iload_ma);
-        m.valid    = mavg_full(&c->f_vin);
-    }
-    *out = m;
-}
 
 /*
  * A configuration sent by the UI: accepted only with the output OFF
@@ -170,11 +148,8 @@ static void core_task(void *arg)
     (void)arg;
     core_t *const c = &s_core;
 
-    /* shortcut: datasheet calibration until board_cal.h has measured values. */
-    measure_cal_default(&c->cal);
-    mavg_reset(&c->f_vin);
-    mavg_reset(&c->f_vload);
-    mavg_reset(&c->f_iload);
+    board_cal_load(&c->cal);
+    c->filter = (measure_filter_t){0};
     monitor_reset(&c->mon);
     sm_init(&c->sm);
 
@@ -198,7 +173,7 @@ static void core_task(void *arg)
         take_config_request(c);
 
         measurement_t m;
-        filter(c, &raw, fresh, &m);
+        measure_filter_step(&c->filter, &c->cal, fresh ? &raw : NULL, &m);
 
         const bool output_on = sm_output_on(&c->sm);
         const monitor_result_t r = monitor_step(&c->mon, &c->cfg, &m, output_on, dt_ms);
@@ -215,7 +190,6 @@ static void core_task(void *arg)
         in.power_good    = fault_io_power_good();
         in.ocp_event     = (ev & FAULT_IO_EV_OCP) != 0u;
         in.power_event   = (ev & FAULT_IO_EV_POWER) != 0u;
-        in.clock_event   = false;   /* CSS ends in NMI + IWDG reset, see fault_io */
         in.ocp_record    = fault_log_ocp_record();
         read_commands(&in);
 

@@ -65,6 +65,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     src/app/fatal.c
     src/app/ui_task.c
     src/app/rtos_hooks.c
+    src/platform/board_cal.c
     src/platform/buttons.c
     src/platform/adc_sampler.c
     src/platform/fault_io.c

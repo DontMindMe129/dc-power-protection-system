@@ -1,34 +1,335 @@
 % Nguồn nội dung: docs/hardware-specification.md, hardware/ (schematic rev 1.0, PCB, BOM)
+% Mỗi khối theo khuôn của slide: chức năng và yêu cầu -> thiết kế -> bảng linh kiện.
 \chapter{Thiết kế phần cứng}
 \label{chap:phan-cung}
 
+Chương này trình bày mạch của từng khối trong Hình~\ref{fig:so-do-khoi}, theo trình tự chức năng và yêu cầu, thiết kế, bảng linh kiện chính. Ký hiệu linh kiện theo schematic ở Phụ lục~\ref{app:schematic}; danh mục đầy đủ ở Phụ lục~\ref{app:bom}. Mạch được vẽ bằng KiCad và chưa được chế tạo, nên các con số dưới đây là giá trị tính toán hoặc mô phỏng.
+
 \section{Phân bổ ngân sách thiết kế}
-\chuaviet
+\label{sec:ngan-sach}
+
+Một số chỉ tiêu do nhiều khối cùng đóng góp, ví dụ sụt áp giữa hai đầu nối. Nhóm chia trước mỗi chỉ tiêu cho từng khối, rồi chọn linh kiện để khối đáp ứng phần của mình (Bảng~\ref{tab:ngan-sach}).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Phân bổ ngân sách thiết kế}
+  \label{tab:ngan-sach}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}X>{\raggedright\arraybackslash}p{2.6cm}@{}}
+    \toprule
+    Chỉ tiêu & Phân bổ & Yêu cầu \\
+    \midrule
+    Sụt áp 0,2 V tại 1 A & Current Sensing $\le 25$ m$\Omega$; Power Switch $\le 50$ m$\Omega$; phần còn lại cho Input Protection, đầu nối, đường mạch in & \req{PR-PERF-12}, 13 \\
+    Ngắt quá dòng $\le$ \qty{100}{\micro\second} & 20 + 70 + \qty{10}{\micro\second} (Bảng~\ref{tab:ngan-sach-tre}) & \req{PR-PERF-10} \\
+    Sai số đo áp $\pm 50$ mV & Mạch đo $\pm 25$ mV; ADC của MCU $\pm 25$ mV & \req{PR-PERF-04}, 05 \\
+    Nguồn nội bộ & Rail 5 V tối đa 300 mA; rail 3,3 V tối đa 200 mA & \req{PR-PWR-01}, 04 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Chọn vi điều khiển}
+\label{sec:chon-mcu}
+
+MCU cần: ADC 12 bit ba kênh, đo mỗi 1 ms (ADC 10 bit không đủ chính xác cho sai số $\pm 25$ mV sau cầu chia áp); hai ngõ ra điều khiển, hai ngõ vào có ngắt ngoài, bốn ngõ vào nút; I\textsuperscript{2}C cho màn hình, UART cho log; đủ RAM chạy FreeRTOS với 6 task; mức logic 3,3 V; mua được dễ dàng. Bảng~\ref{tab:so-sanh-mcu} so ba lựa chọn.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{So sánh các lựa chọn vi điều khiển}
+  \label{tab:so-sanh-mcu}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+     & ATmega328P (Arduino Nano) & ESP32 (module DevKit) & STM32F103C8T6 (Blue Pill) \\
+    \midrule
+    Lõi, tần số & AVR 8 bit, 16 MHz & Xtensa 32 bit hai lõi, 240 MHz & Cortex-M3 32 bit, 72 MHz \\
+    RAM / Flash & 2 KB / 32 KB & 520 KB / 4 MB (ngoài) & 20 KB / 64 KB \\
+    ADC & 10 bit & 12 bit, phi tuyến đáng kể & 12 bit \\
+    Mức logic & 5 V & 3,3 V & 3,3 V, nhiều chân chịu 5 V \\
+    Nhận xét & Không đủ RAM cho FreeRTOS; ADC 10 bit không đủ chính xác & Thừa Wi-Fi/Bluetooth, tiêu thụ cao hơn & Đáp ứng mọi nhu cầu; rẻ, phổ biến \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Nhóm chọn STM32F103C8T6~\cite{stm32f103} trên module Blue Pill~\cite{bluepill}. Module có sẵn LDO 3,3 V, thạch anh và cổng nạp SWD, được cắm vào PCB qua header nên thay được khi hỏng. Bảng~\ref{tab:gan-chan} là gán chân.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Gán chân vi điều khiển}
+  \label{tab:gan-chan}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.6cm}X@{}}
+    \toprule
+    Chân & Net & Chức năng \\
+    \midrule
+    PA0, PA1, PA2 & \net{MCU_ADC_V_IN}, \net{MCU_ADC_V_LOAD}, \net{MCU_ADC_I_LOAD} & ADC1 kênh 0, 1, 2 \\
+    PA3--PA6 & \net{BTN_ON_OFF}, \net{BTN_MENU_OK}, \net{BTN_UP}, \net{BTN_DOWN} & Nút, tích cực mức thấp \\
+    PA8 & \net{MCU_ENABLE} & Ngõ ra, cho phép đóng tải \\
+    PB12 & \net{OVERCURRENT_FAULT_STATUS} & Ngõ vào, ngắt ngoài cạnh lên \\
+    PB13 & \net{CLEAR_FAULT_REQUEST} & Ngõ ra, xóa lỗi \\
+    PB14 & \net{POWER_GOOD_MCU} & Ngõ vào chịu 5 V, ngắt ngoài cạnh xuống \\
+    PA9, PA10 & \net{UART_TX}, \net{UART_RX} & USART1, log \\
+    PB6, PB7 & \net{I2C1_SCL}, \net{I2C1_SDA} & I\textsuperscript{2}C1 tới OLED \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Input Protection}
-\chuaviet
+\label{sec:input-protection}
+
+\paragraph{Chức năng và yêu cầu} Bảo vệ toàn thiết bị ở đầu vào: cô lập dòng sự cố, chặn khi đấu ngược cực, hạn chế xung và ngắt khi quá áp kéo dài. Ngưỡng ngắt quá áp phải trên 15 V (để không ngắt trong miền vận hành) và hoạt động độc lập với MCU.
+
+\paragraph{Thiết kế} Trên dây dương lần lượt có cầu chì F1, MOSFET chống ngược cực Q1 và MOSFET ngắt quá áp Q2.
+\begin{itemize}
+  \item F1 là cầu chì 4 A tác động nhanh, chỉ dành cho sự cố trên đường nguồn chung; sự cố phía tải được HW\_OCP ngắt trước ở $\le 2{,}5$ A.
+  \item Q1 (P-MOSFET AO4435~\cite{ao4435}) tự dẫn khi đấu đúng cực và tự khóa khi đấu ngược, sụt áp nhỏ hơn nhiều so với dùng diode.
+  \item Hai diode TVS SMBJ15CA~\cite{smbj} (D19, D1) kẹp xung điện áp ngắn.
+  \item Comparator U1A (LM393~\cite{lm393}) so điện áp vào (qua cầu chia) với tham chiếu 1,25 V; khi quá áp thì khóa Q2, ngắt nguồn chung, và tự đóng lại khi điện áp trở về. Ngưỡng:
+\end{itemize}
+\begin{equation}
+  V_\mathrm{OVP} = 1{,}25 \times \frac{R_4 + R_5 + R_{V1}}{R_5 + R_{V1}} = 1{,}25 \times \frac{120 + 10 + R_{V1}}{10 + R_{V1}}\ \text{(k}\Omega\text{)},
+  \label{eq:ovp}
+\end{equation}
+chỉnh được bằng biến trở RV1 trong khoảng 15,54--16,25 V; nhóm đề xuất chỉnh ở 16,0 V trên từng board. Tham chiếu 2,495 V của TL431~\cite{tl431} (chia đôi thành 1,25 V) dùng chung cho mạch quá áp, HW\_OCP và Power Supervisor.
+
+Mô phỏng (Mục~\ref{sec:ngspice}) cho thấy điện trở kéo cổng R3 phải giảm từ \qty{100}{\kilo\ohm} xuống \qty{10}{\kilo\ohm} để Q2 khóa nhanh hơn, giảm năng lượng D1 phải hấp thụ từ khoảng 144 mJ xuống 18 mJ khi \Vin{} nhảy lên 24 V.
+
+\paragraph{Giới hạn} Thiết bị chịu được quá áp kéo dài đến 16,7 V. Cắm nhầm nguồn 24 V thì phần mạch phía sau vẫn được bảo vệ nhưng D19 sẽ quá nhiệt và hỏng.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Linh kiện chính của Input Protection}
+  \label{tab:lk-input}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lp{3.6cm}X@{}}
+    \toprule
+    Ký hiệu & Mã, giá trị & Vai trò \\
+    \midrule
+    J1 & KF301-2P 5,08 mm & Đầu nối nguồn vào \\
+    F1 & Cầu chì F4A, $5 \times 20$ mm & Cô lập dòng sự cố \\
+    Q1, Q2 & AO4435 (P-MOSFET 30 V) & Chống ngược cực; ngắt quá áp \\
+    D19, D1 & SMBJ15CA & Kẹp xung \\
+    U1A & LM393 & Comparator ngắt quá áp \\
+    R4, R5, RV1 & \qty{120}{\kilo\ohm}, \qty{10}{\kilo\ohm}, \qty{500}{\ohm} & Chia áp, chỉnh ngưỡng \\
+    U2 & TL431 & Tham chiếu 2,495 V dùng chung \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Internal Control Power Supply}
-\chuaviet
+\label{sec:icps}
+
+\paragraph{Chức năng và yêu cầu} Tạo rail 5 V và 3,3 V nuôi các khối điện tử từ \Vprot. Khó nhất là khi \Vin{} chỉ còn 5 V: sau sụt áp ở Input Protection, \Vprot{} đã thấp hơn 5 V mà rail 5 V vẫn phải nằm trong 4,75--5,25 V.
+
+\paragraph{Thiết kế} Điện áp \Vprot{} có thể thấp hơn hoặc cao hơn 5 V, nên nhóm ghép hai tầng: tầng buck dùng TPS54202~\cite{tps54202} hạ \Vprot{} xuống khoảng 3,9 V, rồi tầng boost dùng MT3608~\cite{mt3608} nâng lên 5,0 V. Rail 3,3 V lấy từ LDO có sẵn trên module Blue Pill. Diode D20 chặn nguồn USB của module cấp ngược vào rail 5 V của bo.
+
+\paragraph{Đánh giá} Hiệu suất ghép hai tầng ước khoảng 79\%, thấp hơn mục tiêu 85\% của đặc tả phần cứng. Nếu rail 5 V dùng hết 300 mA, công suất vào khoảng 1,99 W, sát giới hạn 2 W của \req{PR-PWR-04}. Thực tế các khối tiêu thụ ít hơn nhiều, nhưng chỉ tiêu này phải đo trên mạch thật.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Linh kiện chính của Internal Control Power Supply}
+  \label{tab:lk-icps}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lp{3.6cm}X@{}}
+    \toprule
+    Ký hiệu & Mã, giá trị & Vai trò \\
+    \midrule
+    U3, L1 & TPS54202, \qty{22}{\micro\henry} & Buck \Vprot{} $\rightarrow$ 3,9 V \\
+    U4, L2, D4 & MT3608, \qty{4,7}{\micro\henry}, SS14 & Boost 3,9 V $\rightarrow$ 5,0 V \\
+    D20 & SS14 & Chặn USB cấp ngược \\
+    A1 (LDO) & Trên module Blue Pill & Rail 3,3 V \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Current Sensing}
-\chuaviet
+\label{sec:current-sensing}
+
+\paragraph{Chức năng và yêu cầu} Đo dòng tải, cấp tín hiệu cho cả ADC và HW\_OCP. Sai số $\pm 0{,}05$ A trong 0--2 A (\req{PR-PERF-06}); miền đo ít nhất 0--3 A; sụt áp $\le 25$ mV tại 1 A.
+
+\paragraph{Thiết kế} Điện trở shunt R14 \qty{10}{\milli\ohm} đặt ở dây dương, chỉ sụt 10 mV tại 1 A. Bộ khuếch đại đo dòng INA180A3~\cite{ina180} (hệ số 100) khuếch đại điện áp trên shunt, cầu chia R15/R16 hạ tỉ lệ $\times 0{,}6$:
+\begin{equation}
+  V_\mathrm{I} = I_\mathrm{load} \times 10~\text{m}\Omega \times 100 \times 0{,}6 = 0{,}6~\text{V/A}.
+\end{equation}
+Tại 3 A tín hiệu là 1,8 V, vẫn nằm trong thang ADC 3,3 V. Tín hiệu đi thẳng vào comparator HW\_OCP, và qua điện trở R37 tới chân ADC PA2 để việc lấy mẫu của ADC không gây nhiễu sang HW\_OCP.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Linh kiện chính của Current Sensing}
+  \label{tab:lk-cs}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lp{4cm}X@{}}
+    \toprule
+    Ký hiệu & Mã, giá trị & Vai trò \\
+    \midrule
+    R14 & \qty{10}{\milli\ohm} 1\% 2 W & Shunt \\
+    U6 & INA180A3 & Khuếch đại đo dòng, hệ số 100 \\
+    R15, R16 & \qty{10}{\kilo\ohm}, \qty{15}{\kilo\ohm} & Hạ tỉ lệ $\times 0{,}6$ \\
+    R37, D8, D13 & \qty{1}{\kilo\ohm}, BAS70 & Cách ly và bảo vệ chân ADC \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Voltage Sensing}
-\chuaviet
+\label{sec:voltage-sensing}
+
+\paragraph{Chức năng và yêu cầu} Hai kênh giống nhau đo \Vin{} và \Vload, miền 0--20 V, sai số $\pm 0{,}05$ V. Kênh \Vin{} nằm trước Input Protection nên phải tự chịu được ngược cực và xung.
+
+\paragraph{Thiết kế} Mỗi kênh là cầu chia $(3{,}3 + 3{,}3)~\text{k}\Omega / 1~\text{k}\Omega$:
+\begin{equation}
+  V_\mathrm{ADC} = \frac{V}{3{,}3 + 3{,}3 + 1} = \frac{V}{7{,}6},
+\end{equation}
+nên 20 V ứng với 2,63 V tại chân ADC. Diode 1N4148 ở giữa cầu chia kẹp điện áp âm khi đấu ngược; cặp diode BAS70 ở chân ADC giữ điện áp trong 0--3,3 V.
+
+Điện áp tham chiếu nội VREFINT của STM32 và điện trở 1\% đều có dung sai, làm sai số trước hiệu chuẩn lớn hơn nhiều mức cho phép. Vì vậy \textbf{mỗi board phải được hiệu chuẩn} bằng nguồn chuẩn trước khi dùng.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Linh kiện chính của Voltage Sensing (mỗi kênh)}
+  \label{tab:lk-vs}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lp{4cm}X@{}}
+    \toprule
+    Ký hiệu & Mã, giá trị & Vai trò \\
+    \midrule
+    R39, R31, R32 & \qty{3,3}{\kilo\ohm}, \qty{3,3}{\kilo\ohm}, \qty{1}{\kilo\ohm} 1\% & Cầu chia $\div 7{,}6$ (kênh \Vin) \\
+    D9 & 1N4148 & Kẹp âm khi ngược cực \\
+    D6, D11 & BAS70 & Bảo vệ chân ADC \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Hardware Overcurrent Protection}
-\chuaviet
+\label{sec:hw-ocp}
+
+\paragraph{Chức năng và yêu cầu} Khi dòng vượt ngưỡng cố định thì ngắt tải ngay bằng phần cứng, giữ lỗi và báo MCU; chỉ xóa lỗi khi MCU yêu cầu. Ngưỡng thực tế $> 2$ A và $\le 2{,}5$ A (\req{PR-PERF-09}).
+
+\paragraph{Thiết kế ngưỡng} Comparator U1B (nửa còn lại của LM393) so tín hiệu dòng với ngưỡng lấy từ TL431 qua cầu chia:
+\begin{equation}
+  V_\mathrm{th} = 2{,}495 \times \frac{15}{0{,}68 + 12 + 15} \approx 1{,}352~\text{V}
+  \quad\Rightarrow\quad
+  I_\mathrm{th} = \frac{1{,}352}{0{,}6} \approx 2{,}25~\text{A}.
+\end{equation}
+Xét dung sai linh kiện, ngưỡng nằm trong 2,13--2,39 A, vẫn trong khoảng yêu cầu.
+
+\paragraph{Mạch giữ lỗi} Bốn cổng NAND của 74HC00~\cite{sn74hc00} (U7) tạo một mạch chốt. Khi quá dòng, mạch chốt bật \net{SHUTDOWN_REQUEST} để ngắt Power Switch và giữ nguyên trạng thái kể cả khi dòng đã hết. Lệnh xóa từ MCU chỉ có tác dụng khi không còn quá dòng (Bảng~\ref{tab:latch}). Điện trở kéo xuống trên \net{CLEAR_FAULT_REQUEST} bảo đảm MCU reset không tự xóa lỗi.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Hành vi của mạch giữ lỗi HW\_OCP}
+  \label{tab:latch}
+  \small
+  \begin{tabular}{@{}cccl@{}}
+    \toprule
+    Quá dòng & Lệnh xóa & Lỗi sau đó & Ghi chú \\
+    \midrule
+    Có & bất kỳ & 1 & Đặt lỗi; lệnh xóa bị chặn \\
+    Không & 0 & giữ nguyên & Giữ trạng thái \\
+    Không & 1 & 0 & Xóa lỗi \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tụ lọc C20, C21 chống ngắt nhầm do nhiễu của bộ nguồn chuyển mạch và của ADC, chỉ làm chậm thêm khoảng \qty{11}{\micro\second}, vẫn trong ngân sách thời gian.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Linh kiện chính của HW\_OCP}
+  \label{tab:lk-ocp}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lp{4cm}X@{}}
+    \toprule
+    Ký hiệu & Mã, giá trị & Vai trò \\
+    \midrule
+    U1B & LM393 & Comparator quá dòng \\
+    R19, R17, R18 & \qty{680}{\ohm}, \qty{12}{\kilo\ohm}, \qty{15}{\kilo\ohm} & Chia ngưỡng 1,352 V \\
+    U7 & 74HC00 & Mạch chốt lỗi \\
+    R21 & \qty{47}{\kilo\ohm} & Kéo xuống lệnh xóa \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Power Switch}
-\chuaviet
+\label{sec:power-switch}
+
+\paragraph{Chức năng và yêu cầu} Đóng/ngắt dây dương của tải theo phép phân xử~\eqref{eq:phan-xu}. Điện trở dẫn $\le 50$ m$\Omega$; ngắt trong $\le$ \qty{10}{\micro\second}; khi tắt phải chặn dòng cả hai chiều; mặc định tắt khi MCU reset.
+
+\paragraph{Thiết kế} Hai P-MOSFET AOD4185~\cite{aod4185} (Q3, Q4) mắc ngược chiều nhau. Một MOSFET đơn vẫn để dòng chảy ngược qua diode thân khi tải còn điện; hai MOSFET ngược chiều chặn được cả hai chiều. Điện trở dẫn tổng khoảng \qty{40}{\milli\ohm}. Mạch lái gồm ba transistor nối tiếp, ứng với ba điều kiện của phép phân xử: Q5 (2N3904~\cite{2n3904}) nhận \net{MCU_ENABLE}, Q7 (AO3400A~\cite{ao3400a}) khóa Q5 khi có \net{SHUTDOWN_REQUEST}, Q9 chỉ dẫn khi \net{POWER_GOOD} hợp lệ. Thiếu một điều kiện là tải tắt.
+
+\paragraph{Đóng chậm, ngắt nhanh} Nếu đóng quá nhanh, tụ đầu vào của tải hút dòng nạp rất lớn (mô phỏng: 9--75 A) và làm HW\_OCP ngắt nhầm. Vì vậy cổng MOSFET được kéo xuống chậm qua R25 \qty{220}{\kilo\ohm} và tụ C19, \Vload{} tăng dần trong 3--7 ms. Khi ngắt, Q6 kéo cổng lên nhanh, thời gian ngắt mô phỏng khoảng \qty{5,4}{\micro\second}. Bảng~\ref{tab:inrush} là dòng đỉnh khi bật tải 1 A có tụ; từ kết quả này nhóm đề xuất giới hạn tụ đầu vào của tải ở \qty{100}{\micro\farad} (chi tiết ở Mục~\ref{sec:ngspice}).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Dòng đỉnh khi đóng tải 1 A song song tụ (mô phỏng ngspice)}
+  \label{tab:inrush}
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Tụ tải & \Vin{} = 15 V & \Vin{} = 12 V & \Vin{} = 5 V \\
+    \midrule
+    \qty{100}{\micro\farad} & 1,4--1,5 A, đạt & đạt & đạt \\
+    \qty{220}{\micro\farad} & khoảng 2,0 A, sát ngưỡng HW\_OCP & đạt & đạt \\
+    \qty{470}{\micro\farad} & HW\_OCP tác động & HW\_OCP tác động & đạt \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Linh kiện chính của Power Switch}
+  \label{tab:lk-sw}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lp{3.8cm}X@{}}
+    \toprule
+    Ký hiệu & Mã, giá trị & Vai trò \\
+    \midrule
+    Q3, Q4 & AOD4185 (P-MOSFET 40 V) & Công tắc chặn hai chiều \\
+    Q5, Q7, Q9 & 2N3904, AO3400A, AO3400A & Phân xử ba điều kiện đóng \\
+    R25, C19 & \qty{220}{\kilo\ohm}, \qty{10}{\nano\farad} & Đóng chậm \\
+    Q6, D14, D21 & 2N3904, 1N4148, SS14 & Ngắt nhanh \\
+    D15, D16 & SMBJ15CA, SS34 & Kẹp xung phía tải \\
+    J2 & KF301-2P 5,08 mm & Đầu nối tải \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Giám sát nguồn đường bảo vệ}
-\chuaviet
+\label{sec:supervisor}
 
-\section{MCU, nút nhấn và màn hình}
-\chuaviet
+\paragraph{Chức năng và yêu cầu} Nếu nguồn nuôi của mạch so sánh hoặc mạch chốt bị sụt, HW\_OCP có thể không còn hoạt động đúng trong khi tải vẫn có điện. Power Supervisor cắt tải ngay khi nguồn này không hợp lệ (\req{PR-PWR-02}) và báo MCU.
+
+\paragraph{Thiết kế} Ba comparator của LM339~\cite{lm339} (U10) theo dõi: \Vin{} thấp (ngưỡng danh định 4,14 V), rail 5 V thấp (4,15 V) và quá áp (cùng ngưỡng với Input Protection). Ngõ ra nối chung thành \net{POWER_GOOD}: chỉ cần một kênh báo lỗi là tín hiệu xuống LOW, Q9 khóa và tải bị cắt. Tụ lọc ở đầu vào giúp các xung ngắn cỡ µs không gây ngắt nhầm. \net{POWER_GOOD} cũng tới MCU qua chân PB14; khi nguồn hồi, firmware giữ tải tắt và vào FAULT, không tự bật lại.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Linh kiện chính của Power Supervisor}
+  \label{tab:lk-sup}
+  \small
+  \begin{tabularx}{\textwidth}{@{}lp{4.4cm}X@{}}
+    \toprule
+    Ký hiệu & Mã, giá trị & Vai trò \\
+    \midrule
+    U10 & LM339 & Ba comparator giám sát nguồn \\
+    R53--R58 & Điện trở chia áp và trễ & Đặt ngưỡng các kênh \\
+    R59, R63, D17 & \qty{47}{\kilo\ohm}, \qty{47}{\kilo\ohm}, zener 5,1 V & Kéo lên, kéo xuống, kẹp mức \net{POWER_GOOD} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Nút nhấn và màn hình}
+\label{sec:ui}
+
+Bốn nút nhấn SW1 ON/OFF, SW2 MENU/OK, SW3 UP, SW4 DOWN, mỗi nút có điện trở kéo lên \qty{10}{\kilo\ohm}, nhấn là mức thấp; firmware lọc dội phím. Màn hình là module OLED 0,96 inch SSD1315, $128 \times 64$ điểm, giao tiếp I\textsuperscript{2}C, dùng rail 3,3 V. Header J4 đưa UART ra để ghi log. Khi nạp firmware lúc bo đang có nguồn, không nối chân 3,3 V của mạch nạp.
 
 \section{PCB và danh mục linh kiện}
-\chuaviet
+\label{sec:pcb}
 
+PCB hai lớp, kích thước $100 \times 95$ mm, đạt giới hạn $100 \times 100$ mm của \req{PR-PHY-01}. Bo có 129 linh kiện, 14 điểm đo và 4 lỗ bắt vít (\req{PR-INST-02}). Linh kiện được xếp theo đường công suất: đầu nối nguồn J1 ở góc trên trái, Current Sensing và Power Switch dọc cạnh trên, đầu nối tải J2 ở góc trên phải, có ký hiệu cực tính (\req{PR-INST-03}). Bộ nguồn chuyển mạch nằm bên trái, tách khỏi mạch đo; Blue Pill, OLED và nút ở nửa dưới (Hình~\ref{fig:pcb}). Đường công suất rộng 2,0 mm, đường tín hiệu 0,25 mm.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{pcb-3d-top.png}
+  \caption{Ảnh 3D mặt trên PCB (render từ KiCad)}
+  \label{fig:pcb}
+\end{figure}
+
+Linh kiện đều mua được ở các cửa hàng trong nước; danh mục đầy đủ ở Phụ lục~\ref{app:bom}. Tổng chi phí so với giới hạn 600.000 đồng của \req{PR-COST-01}: \canbosung{tổng chi phí linh kiện thực tế cho một bo, kèm chi phí PCB}.

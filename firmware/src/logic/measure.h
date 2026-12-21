@@ -65,4 +65,20 @@ void    mavg_reset(mavg_t *f);
 int32_t mavg_push(mavg_t *f, int32_t x);   /* returns the current average */
 bool    mavg_full(const mavg_t *f);
 
+/* Raw scans -> filtered measurement (SW Spec 3). Zero-initialise before use. */
+typedef struct {
+    mavg_t vin, vload, iload;
+    bool   last_bad;   /* the previous step had no usable scan */
+} measure_filter_t;
+
+/*
+ * One evaluation. raw = NULL: no new scan arrived in time. out->valid only
+ * with a full average of usable scans.
+ * A single implausible scan is dropped: this evaluation is invalid, the
+ * average is kept. A second one in a row, or no scan at all, restarts the
+ * average so stale values never mix with new ones.
+ */
+void measure_filter_step(measure_filter_t *f, const measure_cal_t *cal,
+                         const adc_raw_t *raw, measurement_t *out);
+
 #endif /* MEASURE_H */

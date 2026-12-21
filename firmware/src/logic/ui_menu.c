@@ -6,7 +6,7 @@
 
 #include "fmt.h"
 
-typedef enum { K_MV, K_MA, K_MS, K_PROFILE, K_APPLY, K_CANCEL } kind_t;
+typedef enum { K_MV, K_MA, K_MS, K_PROFILE, K_APPLY, K_EXIT } kind_t;
 
 typedef struct {
     const char *name;     /* <= 9 chars */
@@ -27,14 +27,14 @@ static const item_t items[] = {
     { "OV time", K_MS, F(vin_ov_time_ms), CFG_TIME_MIN_MS, CFG_TIME_MAX_MS, 0 },
     { "I warn",  K_MA, F(i_warn_ma), CFG_I_WARN_MIN_MA, CFG_I_CONT_MAX_MA, 50 },
     { "I trip",  K_MA, F(i_trip_ma), CFG_I_WARN_MIN_MA, CFG_I_SHORT_MAX_MA, 50 },
-    { "I time",  K_MS, F(i_time_ms), CFG_TIME_MIN_MS, CFG_I_SHORT_TIME_MS, 0 },
+    { "I time",  K_MS, F(i_time_ms), CFG_TIME_MIN_MS, CFG_I_TIME_MAX_MS, 0 },
     { "Vd warn", K_MV, F(vdrop_warn_mv), CFG_VDROP_WARN_MIN_MV, CFG_VDROP_MAX_MV, 50 },
     { "Vd trip", K_MV, F(vdrop_trip_mv), CFG_VDROP_WARN_MIN_MV, CFG_VDROP_MAX_MV, 50 },
     { "Apply",   K_APPLY, 0, 0, 0, 0 },
-    { "Cancel",  K_CANCEL, 0, 0, 0, 0 },
+    { "Exit",    K_EXIT, 0, 0, 0, 0 },
 };
 #define ITEM_COUNT   (sizeof items / sizeof items[0])
-#define VISIBLE      (UI_ROWS - 1u)   /* row 0 is the header */
+#define VISIBLE      (UI_ROWS - 2u)   /* row 0 = header, last row = system status */
 
 /* Every edited field is int32_t or uint32_t; both are accessed as int32_t
  * (same size, values far below 2^31; allowed aliasing in C). */
@@ -120,14 +120,22 @@ ui_action_t ui_handle(ui_t *ui, const btn_event_t *ev, bool output_on,
         return (ev->type == BTN_EV_PRESS) ? (output_on ? UI_ACT_OFF : UI_ACT_ON)
                                           : UI_ACT_NONE;
 
+    /* Once per hold, and not for a hold that a FAULT took out of the menu:
+     * it was meant to leave the menu, not to clear a fault not yet seen. */
+    const bool ok_hold = ev->button == BTN_OK && ev->type == BTN_EV_LONG && !ui->ok_long;
     const bool ok = ok_short(ui, ev);
     const bool step = ev->type == BTN_EV_PRESS || ev->type == BTN_EV_REPEAT;
     const int dir = (ev->button == BTN_UP && step) ? -1     /* UP = towards the top */
                   : (ev->button == BTN_DOWN && step) ? 1 : 0;
 
+    if (ok_hold && ui->mode != UI_OPERATE) {
+        ui->mode = UI_OPERATE;
+        return UI_ACT_NONE;
+    }
+
     switch (ui->mode) {
     case UI_OPERATE:
-        if (ev->button == BTN_OK && ev->type == BTN_EV_LONG)
+        if (ok_hold)
             return UI_ACT_RECOVER;
         if (ok) {
             ui->mode = UI_MENU;
@@ -146,7 +154,7 @@ ui_action_t ui_handle(ui_t *ui, const btn_event_t *ev, bool output_on,
             case K_APPLY:
                 snprintf(ui->msg, sizeof ui->msg, "APPLYING...");
                 return UI_ACT_APPLY;
-            case K_CANCEL:
+            case K_EXIT:
                 ui->mode = UI_OPERATE;
                 break;
             default:
@@ -170,6 +178,14 @@ ui_action_t ui_handle(ui_t *ui, const btn_event_t *ev, bool output_on,
 void ui_apply_result(ui_t *ui, cfg_result_t r)
 {
     snprintf(ui->msg, sizeof ui->msg, "%s", config_result_text(r));
+}
+
+void ui_on_fault(ui_t *ui)
+{
+    if (ui->mode == UI_OPERATE)
+        return;
+    ui->mode = UI_OPERATE;
+    ui->ok_long = true;   /* releasing an OK held right now must not reopen the menu */
 }
 
 static void format_value(const ui_t *ui, const item_t *it, char *out, size_t size)
@@ -207,7 +223,8 @@ uint8_t ui_render_menu(const ui_t *ui, char lines[UI_ROWS][UI_LINE_LEN])
     else
         snprintf(lines[0], UI_LINE_LEN, " CONFIG%s", ui->mode == UI_EDIT ? " - EDIT" : "");
 
-    for (unsigned row = 1; row < UI_ROWS; row++) {
+    lines[UI_ROWS - 1u][0] = '\0';
+    for (unsigned row = 1; row <= VISIBLE; row++) {
         const unsigned i = ui->top + row - 1u;
         if (i >= ITEM_COUNT) {
             lines[row][0] = '\0';

@@ -70,6 +70,7 @@ static void ui_task(void *arg)
     core_status_t st;
     core_get_status(&st);
     uint32_t cfg_seen = st.cfg_seq;
+    sys_state_t last_state = st.state;
     bool dirty = true;
     TickType_t last_wake = xTaskGetTickCount();
 
@@ -85,6 +86,13 @@ static void ui_task(void *arg)
                 dispatch(&ui, ui_handle(&ui, &events[i], st.output_on, &active));
             dirty = true;
         }
+
+        /* After the events: a press in this same poll cannot reopen the menu. */
+        if (st.state == ST_FAULT && last_state != ST_FAULT) {
+            ui_on_fault(&ui);
+            dirty = true;
+        }
+        last_state = st.state;
 
         /* The core answered an Apply. */
         if (st.cfg_seq != cfg_seen) {

@@ -1,19 +1,305 @@
-% Nguồn nội dung: docs/product-requirements.md
+% Nguồn nội dung: docs/product-requirements.md (phiên bản 2)
 \chapter{Yêu cầu sản phẩm}
 \label{chap:yeu-cau}
 
+Chương này trình bày thiết bị phải làm gì và trong giới hạn nào, chưa nói làm bằng cách nào. Mỗi yêu cầu có một mã để truy vết qua các chương sau: PR-IO cho đầu vào và đầu ra, UC cho trường hợp sử dụng, FR cho chức năng, PR-PERF cho hiệu năng, PR-PWR, PR-COST, PR-PHY và PR-INST cho nguồn nuôi, chi phí, kích thước và lắp đặt. Các mục được sắp theo biểu mẫu yêu cầu của môn học.
+
+\section{Tên và mục đích sản phẩm}
+\label{sec:ten-muc-dich}
+
+Tên sản phẩm là \emph{Hệ thống giám sát và bảo vệ đường nguồn DC} (DC Power Path Monitoring and Protection System). Thiết bị được mắc giữa nguồn DC 5--15~V và tải để đo điện áp đầu vào, điện áp tại tải và dòng cấp cho tải. Từ các giá trị đo và cấu hình người dùng chọn, thiết bị cảnh báo khi có bất thường và tự ngắt cấp điện khi đạt điều kiện bảo vệ; giá trị đo, trạng thái và nguyên nhân ngắt được hiển thị để người dùng theo dõi và xử lý. Thiết bị chỉ giám sát và đóng/ngắt đường cấp điện, không điều chỉnh điện áp hay dòng cấp cho tải.
+
 \section{Đầu vào và đầu ra}
-\chuaviet
+\label{sec:io}
+
+Thiết bị có hai luồng: luồng công suất đi từ nguồn tới tải qua một công tắc, và luồng thông tin giữa thiết bị với người dùng (Bảng~\ref{tab:io}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Đầu vào và đầu ra của thiết bị}
+  \label{tab:io}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    Mã & Tên & Nội dung \\
+    \midrule
+    \req{PR-IO-01} & Đầu vào công suất & Nguồn DC cấp vào thiết bị \\
+    \req{PR-IO-02} & Đầu vào thông tin & Lệnh bật/tắt đầu ra, yêu cầu phục hồi sau ngắt bảo vệ, các thông số cấu hình vận hành \\
+    \req{PR-IO-03} & Đầu ra công suất & Đường cấp điện tới tải, có thể đóng/ngắt \\
+    \req{PR-IO-04} & Đầu ra thông tin & Giá trị đo, trạng thái, cảnh báo và nguyên nhân ngắt \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Thông số cấu hình vận hành là phần người dùng chỉnh được. Chúng không đổi điện áp hay dòng cấp cho tải mà chỉ quy định khi nào thiết bị cảnh báo và khi nào ngắt. Cấu hình xét ba đại lượng: điện áp đầu vào \Vin, dòng tải \Iload{} và sụt áp $\Vdrop = \Vin - \Vload$. Mỗi điều kiện bất thường có một ngưỡng cảnh báo, một ngưỡng ngắt, và có thể kèm thời gian cho phép, tức khoảng thời gian tối đa đại lượng được liên tục nằm trong vùng cảnh báo trước khi thiết bị ngắt. Bảng~\ref{tab:cau-hinh} tổng hợp các thông số này.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Thông số cấu hình vận hành}
+  \label{tab:cau-hinh}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}*{3}{>{\raggedright\arraybackslash}X}@{}}
+    \toprule
+    Điều kiện & Ngưỡng cảnh báo & Ngưỡng ngắt & Thời gian cho phép \\
+    \midrule
+    Thấp áp đầu vào (\Vin) & Cảnh báo khi \Vin{} giảm tới ngưỡng & Ngắt khi \Vin{} đạt điều kiện thấp áp & Thời gian tối đa \Vin{} liên tục ở vùng cảnh báo thấp áp \\
+    \addlinespace
+    Quá áp đầu vào (\Vin) & Cảnh báo khi \Vin{} tăng tới ngưỡng & Ngắt khi \Vin{} đạt điều kiện quá áp & Thời gian tối đa \Vin{} liên tục ở vùng cảnh báo quá áp \\
+    \addlinespace
+    Dòng cao (\Iload) & Cảnh báo và bắt đầu tính thời gian khi \Iload{} vượt ngưỡng & Ngắt ngay khi \Iload{} vượt ngưỡng, không chờ thời gian cho phép & Thời gian tối đa \Iload{} liên tục ở vùng cảnh báo dòng cao \\
+    \addlinespace
+    Sụt áp (\Vdrop), chỉ khi đầu ra bật & Cảnh báo khi \Vdrop{} đạt ngưỡng & Ngắt khi \Vdrop{} đạt điều kiện ngắt & Không có \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Trường hợp sử dụng}
-\chuaviet
+\label{sec:use-case}
+
+Bảy trường hợp sử dụng trong Bảng~\ref{tab:use-case} mô tả cách người dùng làm việc với thiết bị, từ lúc đấu nối, cấp điện cho tải, gặp bất thường, bị ngắt, phục hồi cho tới khi đổi sang nguồn hoặc tải khác. Đây là kịch bản để kiểm tra yêu cầu chức năng có đủ hay không, đồng thời là khung cho các phép thử chức năng ở Chương~\ref{chap:kiem-chung}.
+
+\begingroup
+\small
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{10.6cm}@{}}
+  \caption{Các trường hợp sử dụng}
+  \label{tab:use-case} \\
+  \toprule
+  Mã & Tên & Diễn biến và kết quả \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Mã & Tên & Diễn biến và kết quả \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \req{UC-01} & Thiết lập hệ thống & Người dùng nối nguồn, tải và thiết lập cấu hình. Thiết bị kiểm tra cấu hình và giữ đầu ra tắt. Cấu hình hợp lệ thì người dùng được phép bật đầu ra; cấu hình không hợp lệ thì không được áp dụng. \\
+  \addlinespace
+  \req{UC-02} & Cấp điện và giám sát tải & Người dùng yêu cầu bật đầu ra. Nếu đủ điều kiện, thiết bị đóng đường công suất, đo và hiển thị \Vin, \Vload{} và \Iload. Nếu chưa đủ điều kiện, đầu ra giữ tắt và thiết bị báo lý do. \\
+  \addlinespace
+  \req{UC-03} & Tải có dòng tăng cao ngắn hạn & Lúc bật tải, dòng tăng cao trong thời gian ngắn. Thiết bị so mức dòng và thời gian tồn tại với giới hạn của cấu hình: còn trong giới hạn thì tiếp tục cấp điện, đạt điều kiện ngắt thì ngắt bảo vệ. \\
+  \addlinespace
+  \req{UC-04} & Cảnh báo bất thường & \Vin, \Iload{} hoặc \Vdrop{} đạt điều kiện cảnh báo nhưng chưa tới điều kiện ngắt. Thiết bị hiển thị cảnh báo, tải vẫn được cấp điện và tiếp tục được giám sát. \\
+  \addlinespace
+  \req{UC-05} & Ngắt bảo vệ & Khi phát hiện điều kiện ngắt, thiết bị ngắt đường cấp điện tới tải, ghi nhận và hiển thị nguyên nhân, giữ đầu ra tắt để chờ phục hồi. \\
+  \addlinespace
+  \req{UC-06} & Phục hồi sau lỗi & Sau khi xử lý nguyên nhân, người dùng yêu cầu phục hồi. Đủ điều kiện thì thiết bị cho phép bật lại đầu ra; chưa đủ thì vẫn giữ đầu ra tắt và báo lý do. \\
+  \addlinespace
+  \req{UC-07} & Thay đổi nguồn hoặc tải & Người dùng tắt đầu ra, đổi nguồn hoặc tải rồi chọn lại cấu hình. Thiết bị kiểm tra cấu hình mới và điều kiện cấp điện; cấu hình hợp lệ được áp dụng, đầu ra vẫn tắt và chờ lệnh bật. \\
+\end{longtable}
+\endgroup
+
+Hai nguyên tắc xuyên suốt các trường hợp trên là: đầu ra chỉ được bật bằng một lệnh riêng của người dùng, kể cả sau khi đổi cấu hình hay phục hồi lỗi; và mọi lần ngắt bảo vệ đều để lại nguyên nhân hiển thị được cho người dùng.
 
 \section{Yêu cầu chức năng}
-\chuaviet
+\label{sec:fr}
 
-\section{Yêu cầu hiệu năng và cơ sở lựa chọn}
-\chuaviet
+Bảng~\ref{tab:fr} liệt kê mười một yêu cầu chức năng. FR-01 và FR-02 xử lý lệnh của người dùng; FR-03 đến FR-06 là đo và hiển thị; FR-07 đến FR-11 là chuỗi bảo vệ, đi từ đánh giá, cảnh báo, ngắt, giữ lỗi tới phục hồi.
 
-\section{Nguồn nuôi, chi phí, kích thước và lắp đặt}
-\chuaviet
+\begingroup
+\small
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{10.6cm}@{}}
+  \caption{Yêu cầu chức năng}
+  \label{tab:fr} \\
+  \toprule
+  Mã & Chức năng & Nội dung yêu cầu \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Mã & Chức năng & Nội dung yêu cầu \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \req{FR-01} & Thiết lập cấu hình & Cho phép thiết lập cấu hình khi đầu ra đang tắt. Chỉ áp dụng khi các thông số nằm trong giới hạn chung của thiết bị và không mâu thuẫn với nhau; nếu không hợp lệ thì giữ cấu hình đang dùng và báo lý do. \\
+  \addlinespace
+  \req{FR-02} & Bật/tắt đầu ra & Bật/tắt đầu ra theo lệnh người dùng. Chỉ bật khi đã áp dụng cấu hình hợp lệ, \Vin{} nằm trong khoảng cho phép của cấu hình đó và không còn lỗi đang giữ; nếu chưa đạt thì giữ đầu ra tắt và báo lý do. Người dùng tắt được đầu ra bất cứ lúc nào. \\
+  \addlinespace
+  \req{FR-03} & Đo điện áp đầu vào & Đo \Vin{} tại đầu nối nguồn vào. \\
+  \addlinespace
+  \req{FR-04} & Đo điện áp tại tải & Đo \Vload{} tại đầu nối tải ra, cả khi đầu ra bật và khi đã tắt. \\
+  \addlinespace
+  \req{FR-05} & Đo dòng tải & Đo \Iload{} cấp cho tải, không tính dòng cấp cho nhánh điều khiển. \\
+  \addlinespace
+  \req{FR-06} & Hiển thị thông tin vận hành & Cập nhật \Vin, \Vload, \Iload, cảnh báo và trạng thái bật/tắt đầu ra trên giao diện. \\
+  \addlinespace
+  \req{FR-07} & Đánh giá điều kiện vận hành & Đánh giá \Vin, \Iload, \Vdrop{} và thời gian tồn tại của điều kiện bất thường theo cấu hình đang áp dụng để xác định miền vận hành hiện tại. \Vdrop{} chỉ được đánh giá khi đầu ra bật. \\
+  \addlinespace
+  \req{FR-08} & Cảnh báo & Hiển thị đại lượng đang ở miền cảnh báo, tiếp tục cấp điện khi chưa đạt điều kiện ngắt, và xóa cảnh báo khi điều kiện đó không còn. \\
+  \addlinespace
+  \req{FR-09} & Ngắt bảo vệ & Ngắt cấp điện cho tải khi một đại lượng đạt điều kiện ngắt về mức hoặc về thời gian. \\
+  \addlinespace
+  \req{FR-10} & Giữ trạng thái sau lỗi & Sau ngắt bảo vệ, giữ đầu ra tắt, ghi nhận nguyên nhân, hiển thị trạng thái và nguyên nhân ngắt khi khối điều khiển còn nguồn, chờ người dùng yêu cầu phục hồi. \\
+  \addlinespace
+  \req{FR-11} & Phục hồi sau lỗi & Khi có yêu cầu phục hồi, kiểm tra điều kiện tương ứng với nguyên nhân ngắt. Đạt thì xóa lỗi nhưng vẫn giữ đầu ra tắt, chờ lệnh bật riêng; chưa đạt thì giữ lỗi, giữ đầu ra tắt và báo lý do. \\
+\end{longtable}
+\endgroup
 
+\subsection*{Các miền vận hành}
+
+FR-07 xếp trạng thái của thiết bị vào một trong ba miền:
+\begin{itemize}
+  \item \textit{Bình thường:} chưa có điều kiện cảnh báo hay ngắt nào về \Vin, \Iload{} và \Vdrop{} theo cấu hình đang áp dụng.
+  \item \textit{Cảnh báo:} \Vin{} ở vùng cảnh báo thấp áp hoặc quá áp nhưng chưa hết thời gian cho phép; hoặc \Vdrop{} đạt ngưỡng cảnh báo nhưng chưa tới ngưỡng ngắt; hoặc \Iload{} vượt ngưỡng cảnh báo dòng cao nhưng chưa vượt ngưỡng ngắt và chưa hết thời gian cho phép.
+  \item \textit{Ngắt:} chỉ cần một trong các điều kiện: \Vin{} đạt ngưỡng ngắt thấp áp hoặc quá áp; \Vin{} ở vùng cảnh báo liên tục đến hết thời gian cho phép; \Vdrop{} đạt ngưỡng ngắt khi đầu ra bật; \Iload{} vượt ngưỡng ngắt quá dòng hoặc ở vùng cảnh báo dòng cao đến hết thời gian cho phép; hoặc bảo vệ quá dòng nhanh bằng phần cứng (HW\_OCP) tác động.
+\end{itemize}
+
+Miền ngắt được ưu tiên khi đồng thời có cảnh báo. Thời gian cho phép được tính riêng cho từng điều kiện và đặt lại khi điều kiện hết. Dòng khởi động của tải dùng chung ngưỡng với dòng lúc vận hành, không có ngoại lệ ``đang khởi động nên không ngắt''.
+
+\section{Yêu cầu phi chức năng}
+\label{sec:phi-chuc-nang}
+
+\subsection{Hiệu năng và cơ sở lựa chọn}
+\label{sec:perf}
+
+Bảng~\ref{tab:perf} là các chỉ tiêu hiệu năng. PR-PERF-01 đến PR-PERF-03 là giới hạn chung của thiết bị: chúng không đổi theo cấu hình, và người dùng phải đặt ngưỡng, thời gian cho phép sao cho thiết bị không bị vận hành vượt các giới hạn này.
+
+\begingroup
+\small
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{6.5cm}@{}}
+  \caption{Chỉ tiêu hiệu năng}
+  \label{tab:perf} \\
+  \toprule
+  Mã & Thông số & Mục tiêu & Điều kiện áp dụng \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Mã & Thông số & Mục tiêu & Điều kiện áp dụng \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \req{PR-PERF-01} & Miền điện áp hoạt động & 5--15~V DC & Tại đầu nối nguồn vào; là giới hạn của thiết bị, không phải khoảng phù hợp với mọi tải \\
+  \req{PR-PERF-02} & Dòng tải liên tục & 0--1~A & Thiết bị đáp ứng mọi yêu cầu chức năng và đo lường trong miền này \\
+  \req{PR-PERF-03} & Dòng tải ngắn hạn & Trên 1~A đến 2~A, tối đa 1~s & Cấu hình phải phối hợp để không cho phép vượt giới hạn này \\
+  \addlinespace
+  \req{PR-PERF-04} & Sai số đo \Vin & ±0,05~V & Toàn bộ kênh đo, \Vin{} từ 5 đến 15~V \\
+  \req{PR-PERF-05} & Sai số đo \Vload & ±0,05~V & Toàn bộ kênh đo, \Vload{} từ 0 đến 15~V \\
+  \req{PR-PERF-06} & Sai số đo \Iload & ±0,05~A & Toàn bộ kênh đo, \Iload{} từ 0 đến 2~A \\
+  \req{PR-PERF-07} & Sai số xác định \Vdrop & ±0,1~V & Xét sai số của cả hai kênh điện áp; chỉ khi đầu ra bật \\
+  \req{PR-PERF-08} & Chu kỳ cập nhật hiển thị & ≤200~ms & Giữa hai lần cập nhật giá trị đo và trạng thái \\
+  \addlinespace
+  \req{PR-PERF-09} & Ngưỡng tác động HW\_OCP & >2~A và ≤2,5~A & Ngưỡng thực tế, gồm cả dung sai; độc lập với phần mềm \\
+  \req{PR-PERF-10} & Thời gian ngắt bằng phần cứng & ≤\qty{100}{\micro\second} & Từ khi \Iload{} vượt ngưỡng HW\_OCP đến khi đường cấp điện bị ngắt \\
+  \req{PR-PERF-11} & Thời gian ngắt bằng phần mềm & ≤10~ms & Từ khi đạt điều kiện ngắt, theo mức hay theo thời gian, đến khi đường cấp điện thật sự bị ngắt \\
+  \addlinespace
+  \req{PR-PERF-12} & Sụt áp ở dòng liên tục & ≤0,2~V tại 1~A & Đo giữa hai đầu nối của thiết bị, không gồm dây ngoài \\
+  \req{PR-PERF-13} & Sụt áp ở dòng ngắn hạn & ≤0,4~V tại 2~A & Như trên, trong thời gian dòng ngắn hạn \\
+\end{longtable}
+\endgroup
+
+\paragraph{Phạm vi nguồn và tải} Các giới hạn dòng được suy ra từ những loại tải dự định dùng: tải ổn định đến 1~A, và tải có dòng khởi động hoặc dòng biến thiên lên tới 2~A trong không quá 1~s.
+
+Hình~\ref{fig:mien-dong} đặt các giới hạn dòng lên cùng một trục. Ngưỡng HW\_OCP phải lớn hơn 2~A để không ngắt nhầm dòng ngắn hạn hợp lệ của PR-PERF-03; giữa 2~A và 2,5~A là khoảng dành cho dung sai của mạch so sánh. Các ngưỡng cảnh báo và ngưỡng ngắt do người dùng cấu hình nằm bên trong các giới hạn này và được firmware xử lý; HW\_OCP là lớp bảo vệ cuối, tác động bằng phần cứng và nhanh hơn firmware khoảng hai bậc (100~µs so với 10~ms).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=5.2cm, y=1cm, font=\small]
+    \fill[gray!15] (0,0) rectangle (1,1);
+    \fill[gray!35] (1,0) rectangle (2,1);
+    \fill[gray!70] (2,0) rectangle (2.5,1);
+    \draw (0,0) rectangle (2.5,1);
+    \draw (1,0) -- (1,1);
+    \draw (2,0) -- (2,1);
+    \node[align=center] at (0.5,0.5) {Liên tục\\(\req{PR-PERF-02})};
+    \node[align=center] at (1.5,0.5) {Ngắn hạn, tối đa 1~s\\(\req{PR-PERF-03})};
+    \node[align=center, font=\footnotesize] at (2.25,0.5) {HW\_OCP\\tác động};
+    \draw[-{Stealth[length=2.5mm]}] (0,0) -- (2.75,0) node[right] {\Iload};
+    \foreach \x/\t in {0/0, 1/1~A, 2/2~A, 2.5/{2,5~A}}
+      \draw (\x,0) -- (\x,-0.12) node[below] {\t};
+    \draw[decorate, decoration={brace, amplitude=5pt}] (2,1.12) -- (2.5,1.12)
+      node[midway, above=5pt, font=\footnotesize] {\req{PR-PERF-09}};
+  \end{tikzpicture}
+  \caption{Các giới hạn dòng tải của thiết bị}
+  \label{fig:mien-dong}
+\end{figure}
+
+\paragraph{Sai số đo} \Vdrop{} được tính từ hai kênh đo điện áp, nên sai số ±0,1~V của PR-PERF-07 bằng tổng sai số ±0,05~V của hai kênh \Vin{} và \Vload.
+
+\paragraph{Mức sụt áp chấp nhận được} Thiết bị nằm nối tiếp trên đường công suất nên luôn gây một lượng sụt áp. Lấy mức nguồn thấp nhất là 5~V, nhóm đặt mục tiêu sụt áp không quá 4\% ở dòng liên tục lớn nhất, tức 0,2~V tại 1~A (PR-PERF-12), và không quá 8\% ở dòng ngắn hạn lớn nhất, tức 0,4~V tại 2~A (PR-PERF-13).
+
+\subsection{Nguồn nuôi, chi phí, kích thước và lắp đặt}
+\label{sec:rang-buoc}
+
+Các yêu cầu còn lại (Bảng~\ref{tab:rang-buoc}) ràng buộc cách thiết bị lấy nguồn, chi phí, kích thước và điều kiện sử dụng.
+
+Hai yêu cầu nguồn nuôi ảnh hưởng trực tiếp tới kiến trúc. PR-PWR-01 buộc nhánh nguồn nội bộ phải lấy trước công tắc tải, để việc ngắt tải không cắt luôn nguồn của khối điều khiển; nhờ vậy sau khi ngắt, thiết bị vẫn hiển thị được nguyên nhân. PR-PWR-02 là nguyên tắc ``hỏng thì tắt'': khi nguồn điều khiển mất hoặc không ổn định, công tắc tải phải tự về trạng thái tắt, không phụ thuộc vào việc MCU còn chạy hay không.
+
+\begingroup
+\small
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{13.4cm}@{}}
+  \caption{Yêu cầu về nguồn nuôi, chi phí, kích thước và lắp đặt}
+  \label{tab:rang-buoc} \\
+  \toprule
+  Mã & Yêu cầu \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Mã & Yêu cầu \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \req{PR-PWR-01} & Lấy điện từ nguồn DC đầu vào để nuôi khối điều khiển, đo lường và giao diện. Nhánh nguồn nội bộ được bảo vệ, ổn áp và lấy trước công tắc tải. \\
+  \req{PR-PWR-02} & Đường cấp điện cho tải mặc định tắt khi nguồn nuôi khối điều khiển mất hoặc không ổn định. \\
+  \req{PR-PWR-03} & Không cần nguồn phụ trong vận hành bình thường. \\
+  \req{PR-PWR-04} & Công suất tự tiêu thụ không quá 2~W trong miền 5--15~V, khi không nối tải và thiết bị đã ổn định, ở cả trạng thái đầu ra bật và tắt. \\
+  \addlinespace
+  \req{PR-COST-01} & Linh kiện cho một bo mạch theo BOM không quá 600.000 đồng. \\
+  \req{PR-COST-02} & Một mẫu thử hoàn chỉnh (linh kiện, PCB, lắp ráp, vỏ nếu có) không quá 1.000.000 đồng; không tính nguồn, tải kiểm thử, mạch nạp và thiết bị đo. \\
+  \addlinespace
+  \req{PR-PHY-01} & PCB không quá 100~×~100~mm. \\
+  \req{PR-PHY-02} & Chiều cao linh kiện không quá 30~mm. \\
+  \req{PR-PHY-03} & Khối lượng PCB đã lắp ráp không quá 150~g. \\
+  \req{PR-PHY-04} & Vỏ thiết bị không bắt buộc với mẫu thử đầu tiên. \\
+  \addlinespace
+  \req{PR-INST-01} & Dùng trên bàn thí nghiệm, trong nhà, nơi khô ráo và thông thoáng. \\
+  \req{PR-INST-02} & Cố định PCB bằng lỗ bắt vít và chân đỡ cách điện hoặc đặt trong vỏ; không đặt trực tiếp lên bề mặt dẫn điện. \\
+  \req{PR-INST-03} & Đầu nối nguồn vào và tải ra dễ tiếp cận, có nhãn phân biệt và ký hiệu cực tính. \\
+  \req{PR-INST-04} & Chỉ nối với nguồn DC trong miền điện áp cho phép, không nối trực tiếp với điện lưới AC. \\
+  \req{PR-INST-05} & Đấu nối chỉ cần dụng cụ cơ bản phù hợp với loại đầu nối. \\
+\end{longtable}
+\endgroup
+
+\subsection{Chứng nhận}
+\label{sec:chung-nhan}
+
+Product Requirements không đặt yêu cầu về chứng nhận an toàn hay tương thích điện từ (UL, CE, FCC, IP). Sản phẩm của đề tài là mẫu thử dùng trên bàn thí nghiệm, trong nhà (\req{PR-INST-01}), không đưa ra thị trường.
+
+\section{Kiểm tra tính hợp lệ của yêu cầu}
+\label{sec:hop-le}
+
+Trước khi chuyển sang thiết kế, bộ yêu cầu được rà theo năm tiêu chí của môn học.
+
+\paragraph{Tính đúng đắn} Mỗi yêu cầu chức năng phải phục vụ ít nhất một trường hợp sử dụng, tức là có lý do tồn tại từ phía người dùng. Bảng~\ref{tab:fr-uc} cho thấy cả mười một yêu cầu chức năng đều thỏa điều kiện này, và ngược lại, trường hợp sử dụng nào cũng có yêu cầu chức năng thực hiện nó.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Liên hệ giữa yêu cầu chức năng và trường hợp sử dụng}
+  \label{tab:fr-uc}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l*{7}{c}@{}}
+    \toprule
+     & \req{UC-01} & \req{UC-02} & \req{UC-03} & \req{UC-04} & \req{UC-05} & \req{UC-06} & \req{UC-07} \\
+    \midrule
+    \req{FR-01} Thiết lập cấu hình      & × &   &   &   &   &   & × \\
+    \req{FR-02} Bật/tắt đầu ra          & × & × &   &   &   & × & × \\
+    \req{FR-03}--\req{FR-05} Đo         &   & × & × & × &   &   &   \\
+    \req{FR-06} Hiển thị                &   & × &   & × & × &   &   \\
+    \req{FR-07} Đánh giá                &   & × & × & × & × &   &   \\
+    \req{FR-08} Cảnh báo                &   &   &   & × &   &   &   \\
+    \req{FR-09} Ngắt bảo vệ             &   &   & × &   & × &   &   \\
+    \req{FR-10} Giữ trạng thái sau lỗi  &   &   &   &   & × & × &   \\
+    \req{FR-11} Phục hồi sau lỗi        &   &   &   &   &   & × &   \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Tính nhất quán} Các yêu cầu không được mâu thuẫn nhau hoặc mô tả cùng một chức năng theo hai cách. Ba điểm dễ mâu thuẫn nhất đã được đối chiếu. Thứ nhất, ngưỡng và thời gian do người dùng cấu hình phải nằm trong giới hạn chung của thiết bị: FR-01 từ chối cấu hình vượt giới hạn, và PR-PERF-03 yêu cầu cấu hình không cho phép vận hành vượt 2~A trong 1~s. Thứ hai, ngưỡng HW\_OCP (PR-PERF-09) đặt trên 2~A nên không ngắt dòng ngắn hạn hợp lệ của PR-PERF-03. Thứ ba, điều kiện ``chỉ xét \Vdrop{} khi đầu ra bật'' được ghi giống nhau ở FR-07, ở định nghĩa các miền vận hành và ở PR-PERF-07.
+
+\paragraph{Tính đầy đủ} Bộ yêu cầu có đủ các mục của biểu mẫu yêu cầu trong môn học: tên và mục đích, đầu vào và đầu ra, trường hợp sử dụng, chức năng, hiệu năng, chi phí, nguồn nuôi, kích thước, lắp đặt và chứng nhận (Mục~\ref{sec:ten-muc-dich}--\ref{sec:chung-nhan}).
+
+\paragraph{Tính khả thi} Yêu cầu phải làm được với kiến thức, công nghệ, ngân sách và thời gian của nhóm. Tính khả thi về kỹ thuật được kiểm tra ở bước thiết kế phần cứng bằng tính toán trường hợp xấu nhất; ví dụ ngưỡng HW\_OCP thiết kế danh định khoảng 2,25~A, xét đủ dung sai linh kiện nằm trong 2,13--2,39~A, vẫn trong giới hạn của PR-PERF-09 (chi tiết ở mục~\ref{sec:hw-ocp}). Linh kiện được chọn từ các nhà cung cấp trong nước.
+
+\paragraph{Tính kiểm chứng được} Mỗi yêu cầu phải viết sao cho thử được. Ngay từ lúc lập yêu cầu, mỗi nhóm đã có phương pháp kiểm chứng dự kiến: yêu cầu chức năng được thử theo các trường hợp sử dụng; sai số đo được so với thiết bị đo tham chiếu; ngưỡng và thời gian ngắt được đo trên mạch; chi phí, kích thước và khối lượng được tổng hợp từ BOM, hóa đơn và phép đo trực tiếp. Điều kiện thử và tiêu chí đạt cụ thể nằm trong Test Specification và được trình bày ở Chương~\ref{chap:kiem-chung}.

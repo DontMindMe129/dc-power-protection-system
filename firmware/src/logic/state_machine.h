@@ -59,7 +59,6 @@ typedef struct {
     bool     power_good;     /* POWER_GOOD_MCU level (PB14)          */
     bool     ocp_event;      /* PB12 rising edge seen by the ISR     */
     bool     power_event;    /* PB14 falling edge seen by the ISR    */
-    bool     clock_event;    /* CSS: HSE failed                      */
     bool     ocp_record;     /* Flash holds an active/corrupt HW_OCP record */
 
     /* user commands (edges, this cycle only) */

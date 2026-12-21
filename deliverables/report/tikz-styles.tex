@@ -1,0 +1,23 @@
+% Kiểu dùng chung cho mọi hình TikZ của báo cáo.
+% Chữ trong khối \small, nhãn trên đường nối \footnotesize; nét đen, không tô màu.
+\tikzset{
+  hinh/.style={font=\small, >={Stealth[length=2.2mm,width=1.8mm]}, line width=0.5pt},
+  % Sơ đồ khối
+  khoi/.style={draw, fill=white, align=center, minimum width=2.2cm, minimum height=1cm, inner sep=3pt},
+  ngoai/.style={khoi, minimum width=1.6cm},
+  congsuat/.style={line width=1.6pt, -{Stealth[length=3mm,width=2.6mm]}},
+  tin/.style={->},
+  nhan/.style={font=\footnotesize, inner sep=2pt, align=center},
+  cham/.style={circle, fill, inner sep=0pt, minimum size=4.5pt},
+  ranhgioi/.style={draw, dashed, inner sep=0pt},
+  % Lưu đồ (ký hiệu theo slide Chương 5)
+  ld/.style={draw, fill=white, align=center, text width=4.2cm, minimum height=0.95cm, inner sep=3pt},
+  ldbd/.style={ld, rounded corners=0.45cm, text width=3.4cm},
+  ldqd/.style={draw, fill=white, diamond, aspect=2.3, align=center, text width=2.9cm, inner sep=0pt},
+  ldnx/.style={draw, fill=white, trapezium, trapezium left angle=72, trapezium right angle=108,
+               trapezium stretches body, align=center, text width=3.8cm, minimum height=0.95cm, inner sep=3pt},
+  ldcc/.style={ld, inner xsep=4mm, path picture={
+      \draw ([xshift=2.2mm]path picture bounding box.north west) -- ([xshift=2.2mm]path picture bounding box.south west);
+      \draw ([xshift=-2.2mm]path picture bounding box.north east) -- ([xshift=-2.2mm]path picture bounding box.south east);}},
+  yn/.style={font=\footnotesize\bfseries, inner sep=2pt},
+}

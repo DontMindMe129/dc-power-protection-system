@@ -67,6 +67,7 @@ typedef enum {
 #define CFG_I_SHORT_TIME_MS     1000   /* PR-PERF-03: at most 1 s above 1 A          */
 #define CFG_I_GAP_MA            100    /* 2x the +-50 mA current error */
 #define CFG_TRIP_LATENCY_MS     10     /* PR-PERF-11 budget, reserved inside the 1 s */
+#define CFG_I_TIME_MAX_MS       (CFG_I_SHORT_TIME_MS - CFG_TRIP_LATENCY_MS)
 #define CFG_VDROP_WARN_MIN_MV   300    /* normal 0.2 V at 1 A (PR-PERF-12) + 0.1 V error */
 #define CFG_VDROP_MAX_MV        1000   /* ~1 W in the power path at 1 A; estimate, check thermal */
 #define CFG_VDROP_GAP_MV        200    /* 2x error; with WARN_MIN gives trip >= 0.5 V = normal 0.4 V at 2 A (PR-PERF-13) + error */
